@@ -1,0 +1,50 @@
+# 기법별 주식 모의매매 (실제 주문 없음). 시각은 UTC 기준 = 한국시간 - 9시간.
+# GitHub 예약 실행은 몇 분~수십 분 늦을 수 있어, 스크립트(--mode auto)가 실제 한국시간을 보고 할 일을 정합니다.
+name: paper-trade
+
+on:
+  schedule:
+    - cron: "40 23 * * 0-4"        # 평일 08:40 KST 장전 준비(일봉 갱신·스크리닝)
+    - cron: "3,33 0-5 * * 1-5"     # 09:03 ~ 14:33 KST 30분마다
+    - cron: "3 6 * * 1-5"          # 15:03 KST
+    - cron: "33 6 * * 1-5"         # 15:33 KST 종가 정산
+    - cron: "3 7 * * 1-5"          # 16:03 KST 종가 정산 재시도
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "auto / prep / trade / eod / report / screen"
+        default: "auto"
+
+concurrency:
+  group: paper-trade
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: 모의매매 실행
+        env:
+          XLSX_DIR: ${{ github.workspace }}
+          TZ: Asia/Seoul
+          RUN_MODE: ${{ github.event.inputs.mode || 'auto' }}
+        run: python paper_trader.py --mode "$RUN_MODE"
+      - name: 결과 커밋
+        if: always()
+        run: |
+          git config user.name "paper-trade-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add -A data/state.json data/screen.pkl data/feats.pkl data/run_log.txt "기법별_모의매매_추적.xlsx" || true
+          git diff --cached --quiet && exit 0
+          git commit -m "모의매매 갱신 $(date '+%Y-%m-%d %H:%M') KST"
+          for i in 1 2 3 4; do git pull --rebase && git push && break; sleep $((i*5)); done

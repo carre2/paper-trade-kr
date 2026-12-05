@@ -1,0 +1,45 @@
+{
+ "created": "2026-12-05T18:09:01.093759+09:00",
+ "start_date": null,
+ "end_date": null,
+ "bench_start": null,
+ "techs": {
+  "MINERVINI": {
+   "cash": 10000000,
+   "positions": [],
+   "trades": [],
+   "cooldown": {}
+  },
+  "ONEIL": {
+   "cash": 10000000,
+   "positions": [],
+   "trades": [],
+   "cooldown": {}
+  },
+  "QULLA": {
+   "cash": 10000000,
+   "positions": [],
+   "trades": [],
+   "cooldown": {}
+  },
+  "DARVAS": {
+   "cash": 10000000,
+   "positions": [],
+   "trades": [],
+   "cooldown": {}
+  },
+  "PULLBACK": {
+   "cash": 10000000,
+   "positions": [],
+   "trades": [],
+   "cooldown": {}
+  },
+  "MA": {
+   "cash": 10000000,
+   "positions": [],
+   "trades": [],
+   "cooldown": {}
+  }
+ },
+ "snapshots": []
+}
