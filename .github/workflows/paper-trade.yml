@@ -41,6 +41,8 @@ jobs:
         run: python paper_trader.py --mode "$RUN_MODE"
       - name: 결과 커밋
         if: always()
+        env:
+          TZ: Asia/Seoul
         run: |
           git config user.name "paper-trade-bot"
           git config user.email "actions@users.noreply.github.com"
