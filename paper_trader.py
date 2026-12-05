@@ -495,6 +495,11 @@ def main():
             trade_run(st, eod=True)
         elif mode == "screen":
             screen(*load_daily())
+        elif mode == "check":          # 시세 API 연결 점검 (매매 없음)
+            q = quotes(["005930", "000660"]); iq = index_quotes()
+            log("시세 점검: " + ", ".join(f"{k} {v['price']:,.0f}" for k, v in q.items()) + " / " +
+                ", ".join(f"{k} {v['price']:,.2f}" for k, v in iq.items()))
+            return
         if mode != "skip":
             save_state(st); build_xlsx(st)
     except Exception:
