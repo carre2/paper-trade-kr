@@ -336,7 +336,8 @@ EXC_RULES = [
     ("매수 부분 체결", "주문 수량이 당일 누적 거래량의 10%를 넘으면 10%까지만 체결. 남은 수량은 다음 실행 때 가격이 아직 매수 구간 안이면 추가 체결, 구간을 벗어나면 잔량 취소(그 종목은 체결된 수량만 보유)."),
     ("매도 매수자 없음", "하한가(-29.5% 이하)·거래정지면 매도 미체결로 기록하고 '매도 대기'로 표시. 매 실행마다 재시도하고, 한 번 나온 매도 신호는 가격이 회복돼도 취소하지 않음. 그동안 평가는 현재가(정지 시 마지막 가격)로 함."),
     ("매도 부분 체결", "매도 수량이 당일 누적 거래량의 10%를 넘으면 10%까지만 체결하고 나머지는 매도 대기로 다음 실행에 재시도."),
-    ("손절선 아래 갭", "시가부터 손절선 아래로 떨어져 있으면 손절가가 아닌 확인 시점의 현재가로 매도(실제와 같은 불리한 체결)."),
+    ("손절·목표가 주문", "손절가·목표가는 증권사에 미리 걸어 둔 주문처럼 처리. 30분마다 확인할 때 지난 확인 이후 당일 저가가 손절가 이하로 내려갔으면 손절가에, 고가가 목표가 이상이면 목표가에 판 것으로 기록. 매수 전에 찍힌 저가·고가는 제외. 같은 구간에 둘 다 찍었으면 보수적으로 손절로 처리."),
+    ("손절선 아래 갭", "장 시작부터 손절가 아래(또는 목표가 위)로 갭이 나면 손절가가 아니라 시가에 체결(실제 스톱 주문과 같은 불리·유리한 체결)."),
     ("시세 조회 실패", "시세를 못 받은 종목은 그 실행에서 매매하지 않고 다음 실행에 재시도. 전체 조회가 실패하면 그 실행을 통째로 건너뜀."),
     ("데이터 누락", "종가 정산 때 일봉 지표가 없는 보유 종목은 이동평균 이탈 규칙을 건너뛰고 손절·목표가 규칙만 적용."),
     ("관리종목·상장폐지", "보유 종목이 관리종목·투자주의환기종목으로 지정되거나 상장 목록에서 빠지면 다음 장중 실행에 전량 매도(매도 대기). 거래정지면 해제될 때까지 대기."),
@@ -434,6 +435,7 @@ def buy(st, tk, cand, price, ts, q, entry_type):
                cost_basis=gross+fee, stop=initial_stop(tk, price, cand, q),
                target=price*TARGET[tk] if tk in TARGET else None, entry_type=entry_type,
                reason=cand["reason"], last_price=price, days_held=0,
+               seen_date=ts[:10], seen_low=q.get("low") or price, seen_high=q.get("high") or price,   # 매수 전 저가·고가는 손절·목표 판단에서 제외
                want_qty=want if qty < want else None, zone=[cand["lo"], cand["hi"]])
     t["positions"].append(pos)
     t["trades"].append(dict(ts=ts, side="매수" + ("(부분)" if qty < want else ""), code=pos["code"], name=pos["name"], price=price, qty=qty,
@@ -515,11 +517,22 @@ def trade_run(st, eod=False):
             if pos.get("pending_sell"):
                 sell(st, tk, pos, p, ts, pos["pending_sell"], q)
                 continue
-            if p <= pos["stop"]:
-                gap = " (손절선 아래 갭, 현재가 체결)" if (q.get("open") or p) < pos["stop"] and p < pos["stop"]*0.99 else ""
-                sell(st, tk, pos, p, ts, f"손절선 {pos['stop']:,.0f} 도달{gap}", q); continue
-            if pos.get("target") and p >= pos["target"]:
-                sell(st, tk, pos, p, ts, f"목표가 {pos['target']:,.0f} 도달", q); continue
+            # 손절·목표가는 증권사에 미리 걸어 둔 스톱·지정가 주문처럼 처리:
+            # 지난 확인 이후 새로 찍은 당일 저가·고가로 판단하고, 손절가·목표가에 체결(갭이면 시가에 체결)
+            today = ts[:10]; lo_d, hi_d, op = q.get("low") or p, q.get("high") or p, q.get("open") or p
+            new_day = pos.get("seen_date") != today
+            prev_lo, prev_hi = (None, None) if new_day else (pos.get("seen_low"), pos.get("seen_high"))
+            pos["seen_date"], pos["seen_low"], pos["seen_high"] = today, min(lo_d, prev_lo or lo_d), max(hi_d, prev_hi or hi_d)
+            hit_stop = lo_d <= pos["stop"] and (prev_lo is None or lo_d < prev_lo)
+            hit_tgt = bool(pos.get("target")) and hi_d >= pos["target"] and (prev_hi is None or hi_d > prev_hi)
+            if hit_stop:      # 손절과 목표가를 같은 구간에 둘 다 찍었으면 보수적으로 손절 먼저
+                gap = new_day and op <= pos["stop"]
+                fill = op if gap else pos["stop"]
+                sell(st, tk, pos, fill, ts, f"손절 주문 체결 {pos['stop']:,.0f}" + (f" (갭 하락, 시가 {op:,.0f} 체결)" if gap else ""), q); continue
+            if hit_tgt:
+                gap = new_day and op >= pos["target"]
+                fill = op if gap else pos["target"]
+                sell(st, tk, pos, fill, ts, f"목표가 주문 체결 {pos['target']:,.0f}" + (f" (갭 상승, 시가 {op:,.0f} 체결)" if gap else ""), q); continue
             if tk == "MINERVINI" and p >= pos["entry_price"]*1.16 and pos["stop"] < pos["entry_price"]:
                 pos["stop"] = pos["entry_price"]; log(f"[{tk}] {pos['name']} 손절선 본전으로 상향")
             if pos.get("want_qty") and not eod:
