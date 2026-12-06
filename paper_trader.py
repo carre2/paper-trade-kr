@@ -154,6 +154,7 @@ def refresh_daily(full=False):
     import FinanceDataReader as fdr
     ppath, lpath, ipath = (os.path.join(DATA, f) for f in ("prices.pkl", "listing.pkl", "index.pkl"))
     lst = fdr.StockListing("KRX")
+    pickle.dump(dict(zip(lst["Code"], lst["Dept"].fillna(""))), open(os.path.join(DATA, "dept.pkl"), "wb"))   # 관리종목·상폐 확인용
     lst = lst[lst["Market"].isin(["KOSPI", "KOSDAQ", "KOSDAQ GLOBAL"])]
     lst = lst[lst["Code"].str.endswith("0")]
     lst = lst[~lst["Name"].str.contains("스팩|리츠|REIT", regex=True)]
@@ -325,19 +326,74 @@ def load_screen():
     p = os.path.join(DATA, "screen.pkl")
     return pickle.load(open(p, "rb")) if os.path.exists(p) else None
 
-# ----------------------------------------------------------------- 매매
-def sell(st, tk, pos, price, ts, reason):
+
+# ----------------------------------------------------------------- 매매 (예외 처리 포함)
+FILL_CAP = 0.10        # 한 번에 체결 가능한 수량 = 당일 누적 거래량의 10% [추정: 호가 잔량 데이터가 없어 거래량으로 근사]
+LIMIT_PCT = 29.5       # 등락률 ±29.5% 이상이면 상한가·하한가로 간주 (가격제한폭 ±30%)
+
+EXC_RULES = [
+    ("매수 물량 없음", "상한가(+29.5% 이상)·거래정지·당일 거래량 0(시가 미형성)이면 매수하지 않고 미체결로 기록. 그 종목은 건너뛰고 다음 순위 후보를 매수. 다음 실행(30분 뒤)에 다시 후보로 검토."),
+    ("매수 부분 체결", "주문 수량이 당일 누적 거래량의 10%를 넘으면 10%까지만 체결. 남은 수량은 다음 실행 때 가격이 아직 매수 구간 안이면 추가 체결, 구간을 벗어나면 잔량 취소(그 종목은 체결된 수량만 보유)."),
+    ("매도 매수자 없음", "하한가(-29.5% 이하)·거래정지면 매도 미체결로 기록하고 '매도 대기'로 표시. 매 실행마다 재시도하고, 한 번 나온 매도 신호는 가격이 회복돼도 취소하지 않음. 그동안 평가는 현재가(정지 시 마지막 가격)로 함."),
+    ("매도 부분 체결", "매도 수량이 당일 누적 거래량의 10%를 넘으면 10%까지만 체결하고 나머지는 매도 대기로 다음 실행에 재시도."),
+    ("손절선 아래 갭", "시가부터 손절선 아래로 떨어져 있으면 손절가가 아닌 확인 시점의 현재가로 매도(실제와 같은 불리한 체결)."),
+    ("시세 조회 실패", "시세를 못 받은 종목은 그 실행에서 매매하지 않고 다음 실행에 재시도. 전체 조회가 실패하면 그 실행을 통째로 건너뜀."),
+    ("데이터 누락", "종가 정산 때 일봉 지표가 없는 보유 종목은 이동평균 이탈 규칙을 건너뛰고 손절·목표가 규칙만 적용."),
+    ("관리종목·상장폐지", "보유 종목이 관리종목·투자주의환기종목으로 지정되거나 상장 목록에서 빠지면 다음 장중 실행에 전량 매도(매도 대기). 거래정지면 해제될 때까지 대기."),
+    ("현금 부족", "종목당 100만원보다 현금이 적으면 남은 현금 안에서 살 수 있는 만큼 매수. 1주도 못 사면 매수하지 않고 기록."),
+    ("신호 충돌", "같은 실행에서 여러 신호가 나면 우선순위: 매도 대기 처리 > 손절 > 목표가 > 이동평균 이탈 > 손절선 상향. 매도한 종목은 5일간 같은 기법에서 재매수 금지. 다른 기법 계좌끼리는 서로 영향 없음."),
+    ("후보 부족", "매수 구간 안에 있는 후보가 없으면 빈 자리는 현금으로 두고 30분마다 다시 시도. 10종목이 다 안 차도 억지로 사지 않음."),
+]
+
+def exc(st, tk, code, name, kind, detail, action, ts):
+    """미체결·예외 기록. 같은 날 같은 (기법, 종목, 유형)은 한 번만 남김."""
+    key = f"{ts[:10]}|{tk}|{code}|{kind}"
+    seen = st.setdefault("exc_keys", [])
+    if key in seen: return
+    seen.append(key); st["exc_keys"] = seen[-3000:]
+    st.setdefault("exceptions", []).append(dict(ts=ts, tech=tk, code=code, name=name, kind=kind, detail=detail, action=action))
+    log(f"[{tk}] 예외 {kind}: {name} {detail} → {action}")
+
+def limit_state(q):
+    c = q.get("chg") or 0
+    return "상한가" if c >= LIMIT_PCT else "하한가" if c <= -LIMIT_PCT else None
+
+def fill_cap(q, want):
+    vol = q.get("vol") or 0
+    return min(want, int(vol * FILL_CAP))
+
+def sell(st, tk, pos, price, ts, reason, q=None):
+    """매도 시도. 체결 못 하거나 일부만 되면 pos['pending_sell']에 사유를 남겨 다음 실행에 재시도."""
     t = st["techs"][tk]
-    gross = pos["qty"] * price
+    pos["pending_sell"] = pos.get("pending_sell") or reason
+    reason = pos["pending_sell"]
+    if q is not None:
+        if not q.get("tradable"):
+            exc(st, tk, pos["code"], pos["name"], "매도 미체결(거래정지)", f"매도 신호: {reason}", "매도 대기, 다음 실행 재시도", ts); return False
+        if limit_state(q) == "하한가":
+            exc(st, tk, pos["code"], pos["name"], "매도 미체결(하한가·매수자 없음)", f"등락률 {q['chg']:.1f}%, 매도 신호: {reason}", "매도 대기, 다음 실행 재시도", ts); return False
+        n = fill_cap(q, pos["qty"])
+        if n < 1:
+            exc(st, tk, pos["code"], pos["name"], "매도 미체결(거래량 부족)", f"당일 거래량 {q.get('vol') or 0:,.0f}주", "매도 대기, 다음 실행 재시도", ts); return False
+    else:
+        n = pos["qty"]
+    basis = pos["cost_basis"] * n / pos["qty"]
+    gross = n * price
     cost = gross * (COMMISSION + SELL_TAX)
     t["cash"] += gross - cost
-    pnl = gross - cost - pos["cost_basis"]
-    t["trades"].append(dict(ts=ts, side="매도", code=pos["code"], name=pos["name"], price=price, qty=pos["qty"],
-                            amount=gross, fee=cost, pnl=pnl, ret=pnl/pos["cost_basis"], reason=reason,
+    pnl = gross - cost - basis
+    partial = n < pos["qty"]
+    t["trades"].append(dict(ts=ts, side="매도" + ("(부분)" if partial else ""), code=pos["code"], name=pos["name"], price=price, qty=n,
+                            amount=gross, fee=cost, pnl=pnl, ret=pnl/basis, reason=reason,
                             entry_ts=pos["entry_ts"], entry_price=pos["entry_price"]))
+    log(f"[{tk}] 매도 {pos['name']} {n}주 @{price:,.0f} 손익 {pnl:,.0f} ({reason})")
+    if partial:
+        pos["qty"] -= n; pos["cost_basis"] -= basis
+        exc(st, tk, pos["code"], pos["name"], "매도 부분 체결", f"{n}주 체결, {pos['qty']}주 남음 (거래량 10% 한도)", "잔량 매도 대기", ts)
+        return False
     t["positions"].remove(pos)
     t["cooldown"][pos["code"]] = ts[:10]
-    log(f"[{tk}] 매도 {pos['name']} {pos['qty']}주 @{price:,.0f} 손익 {pnl:,.0f} ({reason})")
+    return True
 
 def initial_stop(tk, price, cand, q):
     if tk == "MINERVINI": s = max(price*0.92, cand.get("lo10", 0)); s = min(s, price*0.97)
@@ -349,23 +405,79 @@ def initial_stop(tk, price, cand, q):
 
 TARGET = {"ONEIL": 1.20, "PULLBACK": 1.15}
 
+def buy_check(st, tk, c, q, ts):
+    """매수 가능 여부. 불가하면 예외 기록 후 False."""
+    if not q or not q.get("price"):
+        exc(st, tk, c["code"], c["name"], "매수 보류(시세 없음)", "시세 조회 실패", "다음 후보로", ts); return False
+    if not q.get("tradable"):
+        exc(st, tk, c["code"], c["name"], "매수 미체결(거래정지)", "거래정지 종목", "다음 후보로", ts); return False
+    if limit_state(q) == "상한가":
+        exc(st, tk, c["code"], c["name"], "매수 미체결(상한가·물량 없음)", f"등락률 {q['chg']:.1f}%", "다음 후보로", ts); return False
+    if not q.get("vol"):
+        exc(st, tk, c["code"], c["name"], "매수 미체결(거래 없음)", "당일 거래량 0 (시가 미형성)", "다음 후보로, 다음 실행 재검토", ts); return False
+    return True
+
 def buy(st, tk, cand, price, ts, q, entry_type):
     t = st["techs"][tk]
     budget = min(PER_STOCK, t["cash"])
-    qty = int(budget // (price * (1 + COMMISSION)))
-    if qty < 1: return False
+    want = int(budget // (price * (1 + COMMISSION)))
+    if want < 1:
+        exc(st, tk, cand["code"], cand["name"], "매수 불가(현금 부족)", f"현금 {t['cash']:,.0f}원 < 주가 {price:,.0f}원", "빈 자리 유지", ts)
+        return False
+    qty = fill_cap(q, want)
+    if qty < 1:
+        exc(st, tk, cand["code"], cand["name"], "매수 미체결(거래량 부족)", f"당일 거래량 {q.get('vol') or 0:,.0f}주", "다음 후보로", ts)
+        return False
     gross = qty * price; fee = gross * COMMISSION
     t["cash"] -= gross + fee
     pos = dict(code=cand["code"], name=cand["name"], market=cand["market"], entry_ts=ts, entry_price=price, qty=qty,
                cost_basis=gross+fee, stop=initial_stop(tk, price, cand, q),
                target=price*TARGET[tk] if tk in TARGET else None, entry_type=entry_type,
-               reason=cand["reason"], last_price=price, days_held=0)
+               reason=cand["reason"], last_price=price, days_held=0,
+               want_qty=want if qty < want else None, zone=[cand["lo"], cand["hi"]])
     t["positions"].append(pos)
-    t["trades"].append(dict(ts=ts, side="매수", code=pos["code"], name=pos["name"], price=price, qty=qty, amount=gross,
-                            fee=fee, pnl=None, ret=None, reason=f"{entry_type}: {cand['reason']}",
+    t["trades"].append(dict(ts=ts, side="매수" + ("(부분)" if qty < want else ""), code=pos["code"], name=pos["name"], price=price, qty=qty,
+                            amount=gross, fee=fee, pnl=None, ret=None, reason=f"{entry_type}: {cand['reason']}",
                             entry_ts=ts, entry_price=price))
     log(f"[{tk}] 매수 {pos['name']} {qty}주 @{price:,.0f} ({entry_type})")
+    if qty < want:
+        exc(st, tk, pos["code"], pos["name"], "매수 부분 체결", f"{qty}/{want}주 체결 (거래량 10% 한도)", "잔량은 다음 실행에 매수 구간이면 추가 체결", ts)
     return True
+
+def top_up(st, tk, pos, q, ts):
+    """부분 체결된 매수 잔량 처리."""
+    t = st["techs"][tk]
+    need = pos["want_qty"] - pos["qty"]; p = q["price"]
+    lo, hi = pos.get("zone") or [0, 1e18]
+    if not (lo <= p <= hi) or limit_state(q) or not q.get("tradable"):
+        exc(st, tk, pos["code"], pos["name"], "매수 잔량 취소", f"{need}주 미체결, 현재가 {p:,.0f}가 매수 구간 밖이거나 거래 불가", f"{pos['qty']}주만 보유", ts)
+        pos["want_qty"] = None; return
+    n = min(fill_cap(q, need), int(t["cash"] // (p * (1 + COMMISSION))))
+    if n < 1: return
+    gross = n * p; fee = gross * COMMISSION
+    t["cash"] -= gross + fee
+    pos["entry_price"] = (pos["entry_price"] * pos["qty"] + gross) / (pos["qty"] + n)   # 평균 매수가
+    pos["qty"] += n; pos["cost_basis"] += gross + fee
+    t["trades"].append(dict(ts=ts, side="매수(잔량)", code=pos["code"], name=pos["name"], price=p, qty=n, amount=gross, fee=fee,
+                            pnl=None, ret=None, reason="부분 체결 잔량 추가 매수", entry_ts=pos["entry_ts"], entry_price=pos["entry_price"]))
+    if pos["qty"] >= pos["want_qty"]: pos["want_qty"] = None
+
+def check_listing_status(st, ts):
+    """관리종목 지정·상장폐지 여부 (일봉 갱신 때 저장한 전체 상장 목록 기준)."""
+    p = os.path.join(DATA, "dept.pkl")
+    if not os.path.exists(p): return
+    dept = pickle.load(open(p, "rb"))
+    for tk, t in st["techs"].items():
+        for pos in t["positions"]:
+            if pos.get("pending_sell"): continue
+            d = dept.get(pos["code"])
+            if d is None:
+                pos["pending_sell"] = "상장 목록에서 제외(상장폐지·정리매매 가능성)"
+            elif any(w in str(d) for w in ("관리", "투자주의환기")):
+                pos["pending_sell"] = f"{d} 지정"
+            else:
+                continue
+            exc(st, tk, pos["code"], pos["name"], "관리종목·상장폐지", pos["pending_sell"], "다음 장중 실행에 전량 매도", ts)
 
 def session_fraction(now):
     o = now.replace(hour=9, minute=0, second=0, microsecond=0)
@@ -383,33 +495,45 @@ def trade_run(st, eod=False):
     held = [p["code"] for t in st["techs"].values() for p in t["positions"]]
     cand_codes = [c["code"] for k in TECH for c in scr["cands"][k][:60]]
     qs = quotes(held + cand_codes)
+    if not qs:
+        exc(st, "-", "-", "-", "시세 조회 실패", "네이버 시세 응답 없음", "이번 실행 건너뜀", ts); return
     idx = index_quotes()
     if st["bench_start"] is None and idx:
         st["bench_start"] = {k: v["price"] for k, v in idx.items()}
     feats = pickle.load(open(os.path.join(DATA, "feats.pkl"), "rb")) if eod else {}
+    if eod: check_listing_status(st, ts)
     frac = session_fraction(now)
     for tk in TECH:
         t = st["techs"][tk]
-        # 1) 보유 종목 점검
+        # 1) 보유 종목 점검 (우선순위: 매도 대기 > 손절 > 목표가 > 이동평균 이탈)
         for pos in list(t["positions"]):
             q = qs.get(pos["code"])
-            if not q or not q["price"]: continue
+            if not q or not q["price"]:
+                exc(st, tk, pos["code"], pos["name"], "시세 조회 실패", "보유 종목 시세 없음", "이번 실행 매매 보류, 평가는 마지막 가격", ts); continue
             p = q["price"]; pos["last_price"] = p
             if not active: continue
+            if pos.get("pending_sell"):
+                sell(st, tk, pos, p, ts, pos["pending_sell"], q)
+                continue
             if p <= pos["stop"]:
-                sell(st, tk, pos, p, ts, f"손절선 {pos['stop']:,.0f} 도달"); continue
+                gap = " (손절선 아래 갭, 현재가 체결)" if (q.get("open") or p) < pos["stop"] and p < pos["stop"]*0.99 else ""
+                sell(st, tk, pos, p, ts, f"손절선 {pos['stop']:,.0f} 도달{gap}", q); continue
             if pos.get("target") and p >= pos["target"]:
-                sell(st, tk, pos, p, ts, f"목표가 {pos['target']:,.0f} 도달"); continue
+                sell(st, tk, pos, p, ts, f"목표가 {pos['target']:,.0f} 도달", q); continue
             if tk == "MINERVINI" and p >= pos["entry_price"]*1.16 and pos["stop"] < pos["entry_price"]:
                 pos["stop"] = pos["entry_price"]; log(f"[{tk}] {pos['name']} 손절선 본전으로 상향")
+            if pos.get("want_qty") and not eod:
+                top_up(st, tk, pos, q, ts)
             if eod:
                 f = feats.get(pos["code"])
                 if pos["entry_ts"][:10] < now.strftime("%Y-%m-%d"):
                     pos["days_held"] = pos.get("days_held", 0) + 1
-                if f is None: continue
+                pos["want_qty"] = None          # 장 마감: 남은 매수 잔량 취소
+                if f is None:
+                    exc(st, tk, pos["code"], pos["name"], "데이터 누락", "종가 정산용 일봉 지표 없음", "이동평균 규칙 건너뜀, 손절·목표가만 적용", ts); continue
                 rule = {"MINERVINI": ("ma50", "50일선"), "QULLA": ("ma10", "10일선"), "PULLBACK": ("ma10", "10일선"), "MA": ("ma20", "20일선")}.get(tk)
                 if rule and pos["days_held"] >= 1 and p < f[rule[0]]:
-                    sell(st, tk, pos, p, ts, f"종가 {p:,.0f} < {rule[1]} {f[rule[0]]:,.0f}"); continue
+                    sell(st, tk, pos, p, ts, f"종가 {p:,.0f} < {rule[1]} {f[rule[0]]:,.0f}", q); continue
                 if tk == "QULLA" and pos["days_held"] >= 3 and p > pos["entry_price"] and pos["stop"] < pos["entry_price"]:
                     pos["stop"] = pos["entry_price"]
                 if tk == "DARVAS" and p > pos["entry_price"]:
@@ -422,7 +546,7 @@ def trade_run(st, eod=False):
         for c in scr["cands"][tk]:
             if c["code"] in held_codes or c["code"] in cool: continue
             q = qs.get(c["code"])
-            if not q or not q["price"] or not q["tradable"] or (q["chg"] or 0) >= 29: continue
+            if not q or not q.get("price"): continue
             p = q["price"]
             if not (c["lo"] <= p <= c["hi"]): continue
             if c.get("relaxed"):
@@ -435,10 +559,15 @@ def trade_run(st, eod=False):
                 setup.append((c, q))
             else:
                 trig.append((c, q))
-        for (c, q), et in [(x, "돌파확인" if x[0]["breakout"] else "매수구간 진입") for x in trig] + [(x, "보충매수(셋업, 돌파 전)") for x in setup] + [(x, "보충매수(완화 조건)") for x in relaxed]:
+        order = [(x, "돌파확인" if x[0]["breakout"] else "매수구간 진입") for x in trig] + \
+                [(x, "보충매수(셋업, 돌파 전)") for x in setup] + [(x, "보충매수(완화 조건)") for x in relaxed]
+        for (c, q), et in order:
             if len(t["positions"]) >= SLOTS: break
             if c["code"] in {p["code"] for p in t["positions"]}: continue
+            if not buy_check(st, tk, c, q, ts): continue
             buy(st, tk, c, q["price"], ts, q, et)
+        if len(t["positions"]) < SLOTS:
+            exc(st, tk, "-", "-", "후보 부족", f"보유 {len(t['positions'])}/{SLOTS}종목, 매수 구간 안 후보 없음", "빈 자리는 현금 유지, 30분 뒤 재시도", ts)
     # 스냅샷
     snap = dict(ts=ts, eod=eod, kospi=idx.get("KOSPI", {}).get("price"), kosdaq=idx.get("KOSDAQ", {}).get("price"))
     for tk, t in st["techs"].items():
@@ -450,7 +579,7 @@ def build_xlsx(st):
     from xlsx_report import build
     scr = load_screen()
     path = build(st, scr, TECHS, RULES, dict(CAPITAL=CAPITAL, PER_STOCK=PER_STOCK, SLOTS=SLOTS, COMMISSION=COMMISSION,
-                 SELL_TAX=SELL_TAX, MIN_AMOUNT20=MIN_AMOUNT20, COOLDOWN_DAYS=COOLDOWN_DAYS, EXPERIMENT_DAYS=EXPERIMENT_DAYS),
+                 SELL_TAX=SELL_TAX, MIN_AMOUNT20=MIN_AMOUNT20, EXC_RULES=EXC_RULES, COOLDOWN_DAYS=COOLDOWN_DAYS, EXPERIMENT_DAYS=EXPERIMENT_DAYS),
                  XLSX, LOG)
     log(f"엑셀 저장: {path}")
 

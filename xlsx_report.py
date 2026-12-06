@@ -41,11 +41,11 @@ def widths(ws, w):
 
 def tech_stats(t, cap):
     eq = t["cash"] + sum(p["qty"]*p["last_price"] for p in t["positions"])
-    sells = [x for x in t["trades"] if x["side"] == "매도"]
+    sells = [x for x in t["trades"] if x["side"].startswith("매도")]
     wins = [x for x in sells if x["pnl"] > 0]; losses = [x for x in sells if x["pnl"] <= 0]
     unreal = sum(p["qty"]*p["last_price"] - p["cost_basis"] for p in t["positions"])
     return dict(eq=eq, ret=eq/cap-1, realized=sum(x["pnl"] for x in sells), unreal=unreal, n_pos=len(t["positions"]),
-                cash=t["cash"], n_buy=sum(1 for x in t["trades"] if x["side"] == "매수"), n_sell=len(sells),
+                cash=t["cash"], n_buy=sum(1 for x in t["trades"] if x["side"].startswith("매수")), n_sell=len(sells),
                 win=len(wins)/len(sells) if sells else None,
                 avg_w=sum(x["ret"] for x in wins)/len(wins) if wins else None,
                 avg_l=sum(x["ret"] for x in losses)/len(losses) if losses else None,
@@ -127,6 +127,14 @@ def build(st, scr, TECHS, RULES, cfg, path, logpath):
              "실험 기간(시작일부터 31일)이 끝나면 신규 매수·매도를 멈추고 평가만 계속합니다."]
     for e in extra:
         ws2.cell(rr, 1, e).font = Font(name=F, size=10); rr += 1
+    rr += 1
+    ws2.cell(rr, 1, "매매 예외 상황 처리 규칙 (모든 기법 공통)").font = Font(name=F, bold=True, size=11); rr += 1
+    hdr(ws2, rr, ["상황", "처리 방법"]); rr += 1
+    for k, v in cfg.get("EXC_RULES", []):
+        put(ws2, rr, 1, k, bold=True); put(ws2, rr, 2, v, wrap=True)
+        ws2.merge_cells(start_row=rr, start_column=2, end_row=rr, end_column=6)
+        ws2.row_dimensions[rr].height = 32; rr += 1
+    ws2.cell(rr, 1, "호가 잔량 데이터가 없어, 상한가·하한가는 등락률 ±29.5%로, 체결 가능 물량은 당일 누적 거래량의 10%로 근사합니다 [추정].").font = EST_FONT
     widths(ws2, [26, 8, 30, 55, 45, 45, 40])
 
     # ---------------- 3. 기법별 탭
@@ -148,7 +156,9 @@ def build(st, scr, TECHS, RULES, cfg, path, logpath):
         for p in t["positions"]:
             vals = [p["name"], p["code"], p["market"], p["entry_ts"], p["entry_price"], p["qty"], p["cost_basis"], p["stop"], p.get("target"),
                     p["last_price"], p["qty"]*p["last_price"], (p["qty"]*p["last_price"])/p["cost_basis"]-1,
-                    p["stop"]/p["last_price"]-1, p["entry_type"], p["reason"]]
+                    p["stop"]/p["last_price"]-1,
+                    (f"⚠ 매도 대기: {p['pending_sell']} / " if p.get("pending_sell") else "") +
+                    (f"매수 잔량 {p['want_qty']-p['qty']}주 대기 / " if p.get("want_qty") else "") + p["entry_type"], p["reason"]]
             fm = [None, None, None, None, WON, QTY, WON, WON, WON, WON, WON, PCT, PCT, None, None]
             for j, (v, f) in enumerate(zip(vals, fm)): put(w, rr, j+1, v, f)
             rr += 1
@@ -175,7 +185,7 @@ def build(st, scr, TECHS, RULES, cfg, path, logpath):
                     x["entry_price"], x["entry_ts"], x["reason"]]
             fm = [None, None, None, None, WON, QTY, WON, WON, WON, PCT, WON, None, None]
             for j, (v, f) in enumerate(zip(vals, fm)):
-                put(w, rr, j+1, v, f, color=("C00000" if x["side"] == "매수" else "1F4E79") if j == 1 else None)
+                put(w, rr, j+1, v, f, color=("C00000" if x["side"].startswith("매수") else "1F4E79") if j == 1 else None)
             rr += 1
         widths(w, [16, 9, 9, 17, 12, 9, 13, 12, 12, 12, 13, 10, 10, 20, 70])
         w.freeze_panes = "A5"
@@ -221,6 +231,20 @@ def build(st, scr, TECHS, RULES, cfg, path, logpath):
         put(wsn, rr, 3+len(TECHS), s.get("kospi"), '#,##0.00'); put(wsn, rr, 4+len(TECHS), s.get("kosdaq"), '#,##0.00')
     widths(wsn, [17, 10] + [14]*len(TECHS) + [11, 11])
     wsn.freeze_panes = "C6"
+
+    # ---------------- 미체결·예외
+    we = wb.create_sheet("미체결·예외")
+    title(we, "미체결·예외 기록 (최신순)", "같은 날 같은 기법·종목·유형은 한 번만 기록합니다. 처리 규칙은 '기법·규칙' 탭 아래쪽에 있습니다.")
+    hdr(we, 5, ["일시", "기법", "종목명", "코드", "유형", "내용", "처리"])
+    tabname = {T["key"]: T["tab"] for T in TECHS}
+    exs = st.get("exceptions", [])
+    if not exs:
+        we.cell(6, 1, "아직 예외 없음").font = EST_FONT
+    for i, x in enumerate(reversed(exs[-2000:])):
+        for j, v in enumerate([x["ts"], tabname.get(x["tech"], x["tech"]), x["name"], x["code"], x["kind"], x["detail"], x["action"]]):
+            put(we, 6+i, j+1, v, fill=WARN_FILL if "미체결" in x["kind"] or "대기" in x["action"] else None)
+    widths(we, [17, 14, 16, 9, 26, 50, 40])
+    we.freeze_panes = "A6"
 
     # ---------------- 스크리닝 요약
     wsc = wb.create_sheet("스크리닝 요약")
