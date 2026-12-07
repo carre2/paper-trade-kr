@@ -148,20 +148,37 @@ def build(st, scr, TECHS, RULES, cfg, path, logpath):
             put(w, 5, j+1, k, bold=True, fill=SUB_FILL); put(w, 6, j+1, v, f, bold=True)
         r0 = 8
         w.cell(r0, 1, "① 보유 종목 (매매일지 중 현재 보유분)").font = Font(name=F, bold=True, size=11)
-        hcols = ["종목명", "코드", "시장", "매수일시", "매수가", "수량", "매수금액", "손절가", "목표가", "현재가", "평가금액", "수익률", "손절까지", "매수 구분", "선정 근거"]
+        hcols = ["종목명", "코드", "시장", "매수일시", "매수가", "수량", "매수금액", "손절가", "목표가", "현재가", "평가금액", "평가손익", "수익률", "손절까지", "매수 구분", "선정 근거"]
         hdr(w, r0+1, hcols)
         rr = r0+2
         if not t["positions"]:
             w.cell(rr, 1, "보유 종목 없음 — 첫 장중 실행(평일 09:01)부터 아래 ② 후보 순서대로 매수합니다.").font = EST_FONT; rr += 1
         for p in t["positions"]:
             vals = [p["name"], p["code"], p["market"], p["entry_ts"], p["entry_price"], p["qty"], p["cost_basis"], p["stop"], p.get("target"),
-                    p["last_price"], p["qty"]*p["last_price"], (p["qty"]*p["last_price"])/p["cost_basis"]-1,
+                    p["last_price"], p["qty"]*p["last_price"], f"=K{rr}-G{rr}", f"=IF(G{rr}=0,0,K{rr}/G{rr}-1)",
                     p["stop"]/p["last_price"]-1,
                     (f"⚠ 매도 대기: {p['pending_sell']} / " if p.get("pending_sell") else "") +
                     (f"매수 잔량 {p['want_qty']-p['qty']}주 대기 / " if p.get("want_qty") else "") + p["entry_type"], p["reason"]]
-            fm = [None, None, None, None, WON, QTY, WON, WON, WON, WON, WON, PCT, PCT, None, None]
+            fm = [None, None, None, None, WON, QTY, WON, WON, WON, WON, WON, WON, PCT, PCT, None, None]
             for j, (v, f) in enumerate(zip(vals, fm)): put(w, rr, j+1, v, f)
             rr += 1
+        # 합계 (엑셀 수식)
+        r1, r2 = r0+2, rr-1
+        if t["positions"]:
+            tot = rr
+            put(w, tot, 1, "보유종목 합계", bold=True, fill=SUB_FILL)
+            for col in range(2, 17): put(w, tot, col, None, fill=SUB_FILL)
+            for col in ("G", "K", "L"):
+                put(w, tot, ord(col)-64, f"=SUM({col}{r1}:{col}{r2})", WON, bold=True, fill=SUB_FILL)
+            put(w, tot, 13, f"=IF(G{tot}=0,0,K{tot}/G{tot}-1)", PCT, bold=True, fill=SUB_FILL)
+            put(w, tot+1, 1, "현금", bold=True); put(w, tot+1, 11, t["cash"], WON, bold=True)
+            put(w, tot+2, 1, "총 평가액 (보유+현금)", bold=True, fill=SUB_FILL)
+            put(w, tot+2, 7, cap, WON, bold=True, fill=SUB_FILL)
+            put(w, tot+2, 11, f"=K{tot}+K{tot+1}", WON, bold=True, fill=SUB_FILL)
+            put(w, tot+2, 12, f"=K{tot+2}-G{tot+2}", WON, bold=True, fill=SUB_FILL)
+            put(w, tot+2, 13, f"=IF(G{tot+2}=0,0,K{tot+2}/G{tot+2}-1)", PCT, bold=True, fill=SUB_FILL)
+            w.cell(tot+3, 1, "총 평가액 행의 매수금액 칸은 시작 자본금(1,000만원)입니다.").font = EST_FONT
+            rr = tot + 4
         rr += 1
         w.cell(rr, 1, f"② 다음 매수 후보 (스크리닝 기준일 {scr['asof'] if scr else '-'} 종가, 점수순 상위 15)").font = Font(name=F, bold=True, size=11); rr += 1
         hdr(w, rr, ["종목명", "코드", "시장", "기준일 종가", "피벗·기준선", "매수구간 하단", "매수구간 상단", "RS", "20일 평균 거래대금(억)", "구분", "선정 근거"]); rr += 1
@@ -187,7 +204,7 @@ def build(st, scr, TECHS, RULES, cfg, path, logpath):
             for j, (v, f) in enumerate(zip(vals, fm)):
                 put(w, rr, j+1, v, f, color=("C00000" if x["side"].startswith("매수") else "1F4E79") if j == 1 else None)
             rr += 1
-        widths(w, [16, 9, 9, 17, 12, 9, 13, 12, 12, 12, 13, 10, 10, 20, 70])
+        widths(w, [16, 9, 9, 17, 12, 9, 13, 12, 12, 12, 13, 12, 10, 10, 20, 70])
         w.freeze_panes = "A5"
 
     # ---------------- 일별 추적 (일자별 마지막 스냅샷)
@@ -263,6 +280,7 @@ def build(st, scr, TECHS, RULES, cfg, path, logpath):
     for i, ln in enumerate(reversed(lines)): wl.cell(5+i, 1, ln).font = Font(name=F, size=9)
     widths(wl, [140])
 
+    wb.calculation.fullCalcOnLoad = True   # 합계 수식을 열 때 바로 계산
     tmp = path + ".tmp.xlsx"
     wb.save(tmp)
     try:
