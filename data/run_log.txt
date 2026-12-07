@@ -127,3 +127,4 @@
 [2026-12-07 15:55:26] 스크리닝 2026-12-07 기준: MINERVINI 33, ONEIL 46, QULLA 27, DARVAS 29, PULLBACK 38, MA 23
 [2026-12-07 15:55:31] 엑셀 저장: /home/runner/work/paper-trade-kr/paper-trade-kr/기법별_모의매매_추적.xlsx
 [2026-12-07 16:22:22] 실행 모드: skip
+[2026-12-07 17:02:19] 실행 모드: skip
