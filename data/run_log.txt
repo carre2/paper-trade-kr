@@ -138,3 +138,7 @@
 [2026-12-08 05:11:16] 엑셀 저장: /home/runner/work/paper-trade-kr/paper-trade-kr/기법별_모의매매_추적.xlsx
 [2026-12-08 05:42:24] 실행 모드: report
 [2026-12-08 05:42:25] 엑셀 저장: /home/runner/work/paper-trade-kr/paper-trade-kr/기법별_모의매매_추적.xlsx
+[2026-12-08 08:07:31] 실행 모드: prep
+[2026-12-08 08:09:34] 일봉 갱신 완료: 1749종목, 최종일 2026-12-07
+[2026-12-08 08:09:35] 스크리닝 2026-12-07 기준: MINERVINI 33, ONEIL 47, QULLA 29, DARVAS 27, PULLBACK 36, MA 21
+[2026-12-08 08:09:36] 엑셀 저장: /home/runner/work/paper-trade-kr/paper-trade-kr/기법별_모의매매_추적.xlsx
