@@ -238,6 +238,56 @@ def build(st, scr, TECHS, RULES, cfg, path, logpath):
         ch.x_axis.delete = False; ch.y_axis.delete = False
         ws.add_chart(ch, chart_anchor)
 
+    # ---------------- 일별 거래 횟수 (실전 적용 가능성 판단용)
+    wt = wb.create_sheet("일별 거래 횟수")
+    title(wt, "일자별·기법별 거래 횟수 (하루에 주문을 몇 번 냈는지)",
+          "매수·매도 1건 = 주문 1번. 부분 체결의 잔량 추가 매수도 1건으로 셉니다. 매도는 사유별로 손절·익절·기타(이동평균 이탈, 관리종목 등)로 나눕니다.")
+    days = sorted({x["ts"][:10] for T in TECHS for x in st["techs"][T["key"]]["trades"]})
+    def cnt(tr):
+        buys = sum(1 for x in tr if x["side"].startswith("매수"))
+        sells = [x for x in tr if x["side"].startswith("매도")]
+        stop = sum(1 for x in sells if "손절" in x["reason"])
+        tgt = sum(1 for x in sells if "목표가" in x["reason"])
+        return buys, len(sells), stop, tgt, len(sells) - stop - tgt, buys + len(sells)
+    # 표 1: 기법별 하루 평균
+    r = 5
+    ws_ = wt
+    ws_.cell(r, 1, "① 기법별 요약 (실험 시작부터 지금까지)").font = Font(name=F, bold=True, size=11); r += 1
+    hdr(wt, r, ["기법", "거래일 수", "총 매수", "총 매도", "손절", "익절(목표가)", "기타 매도", "총 거래", "하루 평균 거래", "하루 최대 거래", "최대 거래일"]); r += 1
+    n_days = max(1, len(days))
+    for T in TECHS:
+        tr = st["techs"][T["key"]]["trades"]
+        b, s, sl, tg, ot, tot = cnt(tr)
+        per = {d: cnt([x for x in tr if x["ts"][:10] == d])[5] for d in days}
+        mx_d = max(per, key=per.get) if per else None
+        for j, (v, f) in enumerate(zip([T["name"], len(days), b, s, sl, tg, ot, tot, tot/n_days, per.get(mx_d, 0) if mx_d else 0, mx_d],
+                                       [None, QTY, QTY, QTY, QTY, QTY, QTY, QTY, '0.0', QTY, None])):
+            put(wt, r, j+1, v, f, bold=(j == 0))
+        r += 1
+    wt.cell(r, 1, "참고: 첫 거래일은 10종목을 한꺼번에 사므로 매수가 10건 이상 잡힙니다. 실전 부담은 둘째 날부터의 하루 평균을 보세요. "
+                  "하루 거래가 많을수록 수수료·세금과 체결 차이(슬리피지)가 커지고, 직장인이 장중에 직접 따라 하기 어렵습니다 [추정 판단 기준].").font = EST_FONT
+    r += 2
+    # 표 2: 일자별 상세
+    wt.cell(r, 1, "② 일자별 상세 (최신순)").font = Font(name=F, bold=True, size=11); r += 1
+    hdr(wt, r, ["날짜", "기법", "매수", "매도", "손절", "익절(목표가)", "기타 매도", "합계(주문 수)", "거래금액(원)", "수수료·세금(원)"]); r += 1
+    if not days:
+        wt.cell(r, 1, "아직 거래 없음").font = EST_FONT
+    for d in reversed(days):
+        day_tot = [0]*6; day_amt = day_fee = 0
+        for T in TECHS:
+            tr = [x for x in st["techs"][T["key"]]["trades"] if x["ts"][:10] == d]
+            c = cnt(tr); amt = sum(x["amount"] for x in tr); fee = sum(x["fee"] for x in tr)
+            day_tot = [a+b for a, b in zip(day_tot, c)]; day_amt += amt; day_fee += fee
+            for j, (v, f) in enumerate(zip([d, T["tab"], *c, amt, fee], [None, None, QTY, QTY, QTY, QTY, QTY, QTY, WON, WON])):
+                put(wt, r, j+1, v, f, fill=WARN_FILL if j == 7 and c[5] >= 10 else None)
+            r += 1
+        for j, (v, f) in enumerate(zip([d, "6개 기법 합계", *day_tot, day_amt, day_fee], [None, None, QTY, QTY, QTY, QTY, QTY, QTY, WON, WON])):
+            put(wt, r, j+1, v, f, bold=True, fill=SUB_FILL)
+        r += 2
+    wt.cell(r, 1, "노란 칸: 그 기법이 하루에 주문을 10번 이상 낸 날.").font = EST_FONT
+    widths(wt, [26, 14, 9, 9, 9, 12, 10, 12, 15, 15, 12])
+    wt.freeze_panes = "A5"
+
     # ---------------- 30분 스냅샷
     wsn = wb.create_sheet("30분 스냅샷")
     title(wsn, "30분 간격 확인 기록 (평가액 = 현금 + 보유수량×확인 시점 현재가)")
