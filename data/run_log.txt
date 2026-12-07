@@ -136,3 +136,5 @@
 [2026-12-08 03:58:03] 엑셀 저장: /home/runner/work/paper-trade-kr/paper-trade-kr/기법별_모의매매_추적.xlsx
 [2026-12-08 05:11:16] 실행 모드: report
 [2026-12-08 05:11:16] 엑셀 저장: /home/runner/work/paper-trade-kr/paper-trade-kr/기법별_모의매매_추적.xlsx
+[2026-12-08 05:42:24] 실행 모드: report
+[2026-12-08 05:42:25] 엑셀 저장: /home/runner/work/paper-trade-kr/paper-trade-kr/기법별_모의매매_추적.xlsx
