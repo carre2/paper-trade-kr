@@ -200,3 +200,7 @@
 [2026-12-08 14:07:36] 엑셀 저장: /home/runner/work/paper-trade-kr/paper-trade-kr/기법별_모의매매_추적.xlsx
 [2026-12-08 14:37:28] 실행 모드: trade
 [2026-12-08 14:37:33] 엑셀 저장: /home/runner/work/paper-trade-kr/paper-trade-kr/기법별_모의매매_추적.xlsx
+[2026-12-08 15:07:26] 실행 모드: trade
+[2026-12-08 15:07:30] [PULLBACK] 매도 안랩 5주 @197,915 손익 126,818 (목표가 주문 체결 197,915)
+[2026-12-08 15:07:30] [PULLBACK] 매수 온코닉테라퓨틱스 77주 @12,870 (매수구간 진입)
+[2026-12-08 15:07:30] 엑셀 저장: /home/runner/work/paper-trade-kr/paper-trade-kr/기법별_모의매매_추적.xlsx
