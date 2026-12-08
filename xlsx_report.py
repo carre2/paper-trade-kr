@@ -61,34 +61,41 @@ def build(st, scr, TECHS, RULES, cfg, path, logpath):
 
     # ---------------- 1. 종합
     ws = wb.active; ws.title = "종합"
-    title(ws, "기법별 모의매매 종합 (기법당 자본금 1,000만원 · 종목당 100만원 · 10종목 유지)",
+    title(ws, f"기법별 모의매매 종합 ({len(TECHS)}개 기법 · 기법당 자본금 1,000만원 · 종목당 100만원 · 최대 10종목)",
           f"최종 갱신 {upd} KST · 실험기간 {st.get('start_date') or '첫 장중 실행 시 시작'} ~ {st.get('end_date') or '시작일+31일'} · "
           f"시세: 네이버 금융 실시간 시세(장중 30분 간격), 일봉: FinanceDataReader · 스크리닝 기준일 {scr['asof'] if scr else '-'}")
     r = 5
     cols = ["기법", "증빙등급", "시작자본(원)", "현재평가액(원)", "수익률", "KOSPI 대비(%p)", "KOSDAQ 대비(%p)",
-            "실현손익(원)", "미실현손익(원)", "보유종목", "현금(원)", "매수", "매도", "승률", "평균 수익(이긴 매매)", "평균 손실(진 매매)", "수수료·세금(원)"]
+            "실현손익(원)", "미실현손익(원)", "보유종목", "현금(원)", "매수", "매도", "승률", "평균 수익(이긴 매매)", "평균 손실(진 매매)", "수수료·세금(원)", "운용 시작일"]
     hdr(ws, r, cols)
     kret = (last["kospi"]/bs["KOSPI"]-1) if last and bs.get("KOSPI") and last.get("kospi") else None
     qret = (last["kosdaq"]/bs["KOSDAQ"]-1) if last and bs.get("KOSDAQ") and last.get("kosdaq") else None
     rank = []
     for i, T in enumerate(TECHS):
-        s = tech_stats(st["techs"][T["key"]], cap); rr = r+1+i
-        rank.append((s["ret"], T["name"]))
+        t_ = st["techs"][T["key"]]; s = tech_stats(t_, cap); rr = r+1+i
+        tb = t_.get("bench_start") or (bs if not T.get("start") else {})
+        kret = (last["kospi"]/tb["KOSPI"]-1) if last and tb.get("KOSPI") and last.get("kospi") else None
+        qret = (last["kosdaq"]/tb["KOSDAQ"]-1) if last and tb.get("KOSDAQ") and last.get("kosdaq") else None
+        started = bool(t_.get("bench_start") or not T.get("start"))
+        if started: rank.append((s["ret"], T["name"]))
         vals = [T["name"], T["grade"], cap, s["eq"], s["ret"],
                 (s["ret"]-kret)*100 if kret is not None else None, (s["ret"]-qret)*100 if qret is not None else None,
-                s["realized"], s["unreal"], s["n_pos"], s["cash"], s["n_buy"], s["n_sell"], s["win"], s["avg_w"], s["avg_l"], s["fees"]]
-        fm = [None, None, WON, WON, PCT, '0.00;[Red]-0.00', '0.00;[Red]-0.00', WON, WON, QTY, WON, QTY, QTY, PCT, PCT, PCT, WON]
+                s["realized"], s["unreal"], s["n_pos"], s["cash"], s["n_buy"], s["n_sell"], s["win"], s["avg_w"], s["avg_l"], s["fees"], t_.get("start_date") or st.get("start_date") or T.get("start")]
+        fm = [None, None, WON, WON, PCT, '0.00;[Red]-0.00', '0.00;[Red]-0.00', WON, WON, QTY, WON, QTY, QTY, PCT, PCT, PCT, WON, None]
         for j, (v, f) in enumerate(zip(vals, fm)):
             put(ws, rr, j+1, v, f, bold=(j == 0))
+    kret = (last["kospi"]/bs["KOSPI"]-1) if last and bs.get("KOSPI") and last.get("kospi") else None
+    qret = (last["kosdaq"]/bs["KOSDAQ"]-1) if last and bs.get("KOSDAQ") and last.get("kosdaq") else None
     rr = r + len(TECHS) + 1
     for nm, rt, st0, cur in [("KOSPI 지수 (벤치마크)", kret, bs.get("KOSPI"), last and last.get("kospi")),
                              ("KOSDAQ 지수 (벤치마크)", qret, bs.get("KOSDAQ"), last and last.get("kosdaq"))]:
         put(ws, rr, 1, nm, bold=True, fill=SUB_FILL); put(ws, rr, 2, "-", fill=SUB_FILL)
         put(ws, rr, 3, st0, '#,##0.00', fill=SUB_FILL); put(ws, rr, 4, cur, '#,##0.00', fill=SUB_FILL)
         put(ws, rr, 5, rt, PCT, fill=SUB_FILL)
-        for j in range(6, 18): put(ws, rr, j, None, fill=SUB_FILL)
+        for j in range(6, 19): put(ws, rr, j, None, fill=SUB_FILL)
         rr += 1
-    ws.cell(rr, 1, "벤치마크 행의 시작자본·현재평가액 칸은 지수 값(실험 시작 시점 → 현재)입니다.").font = EST_FONT
+    ws.cell(rr, 1, "벤치마크 행은 기존 6개 기법 시작 시점(12/7) 대비입니다. 각 기법의 KOSPI·KOSDAQ 대비 칸은 그 기법의 운용 시작 시점 지수와 비교합니다. "
+                   "12/9에 추가된 10개 기법은 시작 전까지 1,000만원 현금으로 표시됩니다.").font = EST_FONT
     rr += 2
     ws.cell(rr, 1, "읽는 법").font = Font(name=F, bold=True, size=11); rr += 1
     notes = [
@@ -105,7 +112,7 @@ def build(st, scr, TECHS, RULES, cfg, path, logpath):
         rr += 1
         best = max(rank)
         ws.cell(rr, 1, f"현재 1위: {best[1]} ({best[0]*100:+.2f}%)").font = Font(name=F, bold=True, size=11, color="1F3864")
-    widths(ws, [34, 9, 14, 15, 10, 11, 11, 13, 13, 9, 13, 7, 7, 8, 12, 12, 13])
+    widths(ws, [34, 9, 14, 15, 10, 11, 11, 13, 13, 9, 13, 7, 7, 8, 12, 12, 13, 12])
     ws.freeze_panes = "B6"
     chart_anchor = f"A{rr+3}"
 
@@ -121,9 +128,10 @@ def build(st, scr, TECHS, RULES, cfg, path, logpath):
         ws2.row_dimensions[rr].height = 150
     rr = 7 + len(TECHS)
     extra = ["증빙등급: A = 제3자 공식 기록(대회·공시), B = 본인 공개·인터뷰만, C = 증빙 부족·논란 (조사 문서 기준).",
-             "버핏·린치 등 가치투자 기법은 재무 데이터(PER·ROE·이익성장률)가 필요해 이번 자동 실험에서는 제외했습니다.",
+             "12/9부터 추가한 10개 기법(터틀~소형 가치 퀀트)은 신호가 날 때만 사므로 10종목이 다 안 찰 수 있습니다(빈 자리는 현금). 신호가 10개보다 많으면 거래대금 큰 순으로 삽니다.",
+             "'다음날 시가 매수·매도'는 그날 첫 장중 확인(09:07) 때 시가로, '종가 매수'는 15:37 종가 정산 때 확정 종가로 체결했다고 기록합니다.",
              f"공통 조건: 코스피·코스닥 보통주 중 시가총액 500억원 이상, 20일 평균 거래대금 {cfg['MIN_AMOUNT20']/1e8:.0f}억원 이상, 주가 100만원 이하. 스팩·리츠·관리종목·우선주 제외.",
-             f"같은 기법 안에서 매도한 종목은 {cfg['COOLDOWN_DAYS']}일간 다시 사지 않습니다. 상한가 근처(+29% 이상) 종목과 거래정지 종목은 사지 않습니다.",
+             f"기존 6개 기법은 매도한 종목을 {cfg['COOLDOWN_DAYS']}일간 다시 사지 않습니다(추가 10개 기법은 같은 날만 재매수 금지, 하루짜리 기법은 제한 없음). 상한가 근처(+29% 이상) 종목과 거래정지 종목은 사지 않습니다.",
              "실험 기간(시작일부터 31일)이 끝나면 신규 매수·매도를 멈추고 평가만 계속합니다."]
     for e in extra:
         ws2.cell(rr, 1, e).font = Font(name=F, size=10); rr += 1
@@ -154,10 +162,10 @@ def build(st, scr, TECHS, RULES, cfg, path, logpath):
         if not t["positions"]:
             w.cell(rr, 1, "보유 종목 없음 — 첫 장중 실행(평일 09:01)부터 아래 ② 후보 순서대로 매수합니다.").font = EST_FONT; rr += 1
         for p in t["positions"]:
-            vals = [p["name"], p["code"], p["market"], p["entry_ts"], p["entry_price"], p["qty"], p["cost_basis"], p["stop"], p.get("target"),
+            vals = [p["name"], p["code"], p["market"], p["entry_ts"], p["entry_price"], p["qty"], p["cost_basis"], p["stop"] or None, p.get("target"),
                     p["last_price"], p["qty"]*p["last_price"], f"=K{rr}-G{rr}", f"=IF(G{rr}=0,0,K{rr}/G{rr}-1)",
-                    p["stop"]/p["last_price"]-1,
-                    (f"⚠ 매도 대기: {p['pending_sell']} / " if p.get("pending_sell") else "") +
+                    (p["stop"]/p["last_price"]-1) if p["stop"] else None,
+                    (f"⏰ {p['sell_open']} / " if p.get("sell_open") else "") + (f"⚠ 매도 대기: {p['pending_sell']} / " if p.get("pending_sell") else "") +
                     (f"매수 잔량 {p['want_qty']-p['qty']}주 대기 / " if p.get("want_qty") else "") + p["entry_type"], p["reason"]]
             fm = [None, None, None, None, WON, QTY, WON, WON, WON, WON, WON, WON, PCT, PCT, None, None]
             for j, (v, f) in enumerate(zip(vals, fm)): put(w, rr, j+1, v, f)
@@ -180,15 +188,19 @@ def build(st, scr, TECHS, RULES, cfg, path, logpath):
             w.cell(tot+3, 1, "총 평가액 행의 매수금액 칸은 시작 자본금(1,000만원)입니다.").font = EST_FONT
             rr = tot + 4
         rr += 1
-        w.cell(rr, 1, f"② 다음 매수 후보 (스크리닝 기준일 {scr['asof'] if scr else '-'} 종가, 점수순 상위 15)").font = Font(name=F, bold=True, size=11); rr += 1
-        hdr(w, rr, ["종목명", "코드", "시장", "기준일 종가", "피벗·기준선", "매수구간 하단", "매수구간 상단", "RS", "20일 평균 거래대금(억)", "구분", "선정 근거"]); rr += 1
+        w.cell(rr, 1, f"② 다음 매수 후보 (스크리닝 기준일 {scr['asof'] if scr else '-'} 종가, {'거래대금순' if T.get('start') else '점수순'} 상위 15)").font = Font(name=F, bold=True, size=11); rr += 1
+        hdr(w, rr, ["종목명", "코드", "시장", "기준일 종가", "피벗·기준선(돌파가·손절 기준)", "매수구간 하단", "매수구간 상단", "RS", "20일 평균 거래대금(억)", "구분", "선정 근거"]); rr += 1
         held = {p["code"] for p in t["positions"]}
         cands = [c for c in (scr["cands"][T["key"]] if scr else []) if c["code"] not in held][:15]
         if not cands:
             w.cell(rr, 1, "조건을 통과한 후보 없음 (시장 조정기에는 추세·돌파 기법 후보가 줄어듭니다).").font = EST_FONT; rr += 1
         for c in cands:
-            vals = [c["name"], c["code"], c["market"], c["close"], c["pivot"], c["lo"], c["hi"], c["rs"], c["amt20"]/1e8,
-                    "완화 조건" if c.get("relaxed") else ("돌파 대기" if c["breakout"] else "매수구간"), c["reason"]]
+            new = bool(T.get("start"))
+            lvl = c.get("pivot") or c.get("level") or c.get("stop_px")
+            kind = ("돌파 매수 주문 대기" if "level" in c or "rng1" in c else "종가 매수 신호" if T["key"] in ("CLOSE", "UPPER")
+                    else "월 리밸런싱 대상" if T["key"] == "QUANT" else "다음날 시가 매수 신호") if new else                    ("완화 조건" if c.get("relaxed") else ("돌파 대기" if c["breakout"] else "매수구간"))
+            vals = [c["name"], c["code"], c["market"], c["close"], lvl, None if new else c["lo"], None if new else c["hi"], c.get("rs"),
+                    c["amt20"]/1e8, kind, c["reason"]]
             fm = [None, None, None, WON, WON, WON, WON, '0', '#,##0', None, None]
             for j, (v, f) in enumerate(zip(vals, fm)): put(w, rr, j+1, v, f)
             rr += 1
@@ -258,9 +270,10 @@ def build(st, scr, TECHS, RULES, cfg, path, logpath):
     for T in TECHS:
         tr = st["techs"][T["key"]]["trades"]
         b, s, sl, tg, ot, tot = cnt(tr)
-        per = {d: cnt([x for x in tr if x["ts"][:10] == d])[5] for d in days}
+        tdays = [d for d in days if d >= (st["techs"][T["key"]].get("start_date") or "")]
+        per = {d: cnt([x for x in tr if x["ts"][:10] == d])[5] for d in tdays}
         mx_d = max(per, key=per.get) if per else None
-        for j, (v, f) in enumerate(zip([T["name"], len(days), b, s, sl, tg, ot, tot, tot/n_days, per.get(mx_d, 0) if mx_d else 0, mx_d],
+        for j, (v, f) in enumerate(zip([T["name"], len(tdays), b, s, sl, tg, ot, tot, tot/max(1, len(tdays)), per.get(mx_d, 0) if mx_d else 0, mx_d],
                                        [None, QTY, QTY, QTY, QTY, QTY, QTY, QTY, '0.0', QTY, None])):
             put(wt, r, j+1, v, f, bold=(j == 0))
         r += 1
@@ -281,7 +294,7 @@ def build(st, scr, TECHS, RULES, cfg, path, logpath):
             for j, (v, f) in enumerate(zip([d, T["tab"], *c, amt, fee], [None, None, QTY, QTY, QTY, QTY, QTY, QTY, WON, WON])):
                 put(wt, r, j+1, v, f, fill=WARN_FILL if j == 7 and c[5] >= 10 else None)
             r += 1
-        for j, (v, f) in enumerate(zip([d, "6개 기법 합계", *day_tot, day_amt, day_fee], [None, None, QTY, QTY, QTY, QTY, QTY, QTY, WON, WON])):
+        for j, (v, f) in enumerate(zip([d, f"{len(TECHS)}개 기법 합계", *day_tot, day_amt, day_fee], [None, None, QTY, QTY, QTY, QTY, QTY, QTY, WON, WON])):
             put(wt, r, j+1, v, f, bold=True, fill=SUB_FILL)
         r += 2
     wt.cell(r, 1, "노란 칸: 그 기법이 하루에 주문을 10번 이상 낸 날.").font = EST_FONT

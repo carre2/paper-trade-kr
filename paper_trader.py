@@ -49,8 +49,35 @@ TECHS = [
          grade="B", grade_note="강의·인터뷰 기반, 기법 단독 검증 없음"),
     dict(key="MA", tab="이평선 정배열", name="국내 SNS 이동평균선 정배열·20일선 지지",
          grade="C", grade_note="증빙 없음, 교육 콘텐츠 위주"),
+    # ---- 2차 추가 10개 (SNS 바이럴 기법 문서 + 성격이 다른 기법, 2026-12-09 장부터. 규칙: rules/new10_rules.md)
+    dict(key="TURTLE", tab="터틀 트레이딩", name="터틀 트레이딩 시스템1 (20일 신고가 돌파)", start="2026-12-09",
+         grade="B/⚠", grade_note="터틀 합계 1.75억달러 주장(책·증언), 1986년 이후 성과 급감, 원래 선물 시스템"),
+    dict(key="BOLL", tab="볼린저 하단매수", name="볼린저밴드 하단 이탈 매수 (역추세)", start="2026-12-09",
+         grade="C+", grade_note="제3자 백테스트(미국 ETF)에서 하단 이탈 매수가 우수, 학술 검증 아님"),
+    dict(key="SUPER", tab="슈퍼트렌드", name="슈퍼트렌드 (ATR 10, 배수 3)", start="2026-12-09",
+         grade="C+", grade_note="S&P500 백테스트 승률 68% 주장, 수익률은 보유보다 낮음"),
+    dict(key="CLOSE", tab="종가베팅", name="종가베팅 (강한 양봉 종가 매수 → 다음날 시가 매도)", start="2026-12-09",
+         grade="B/C", grade_note="대회 수상 주장(원기록 미확인), 기법 통계는 비용 미반영 자체 집계뿐"),
+    dict(key="VBO", tab="변동성 돌파", name="래리 윌리엄스 변동성 돌파 (k=0.5)", start="2026-12-09",
+         grade="A/C", grade_note="1987 로빈스 월드컵 선물 우승(사람), 국내 주식 비용 반영 검증 없음(기법)"),
+    dict(key="STOCH", tab="스토캐스틱 반전", name="스토캐스틱 과매도 반전 (슬로우 14,3,3)", start="2026-12-09",
+         grade="C", grade_note="교과서 지표, 단독 사용 성과 근거 약함"),
+    dict(key="CANDLE", tab="캔들 반전", name="캔들 반전 패턴 (상승장악형·망치형)", start="2026-12-09",
+         grade="C", grade_note="패턴 단독 효과는 연구마다 엇갈림"),
+    dict(key="VOLACC", tab="세력 매집 거래량", name="세력 매집 거래량 (거래량 5배 횡보 양봉)", start="2026-12-09",
+         grade="C", grade_note="국내 유튜브 인기 기법, 공개 검증 없음"),
+    dict(key="UPPER", tab="상한가 따라잡기", name="상한가 따라잡기 (상한가 종가 매수 → 다음날 시가 매도)", start="2026-12-09",
+         grade="C/⚠", grade_note="실전은 상한가 잔량 때문에 체결 자체가 어려움(모의는 체결 가정)"),
+    dict(key="QUANT", tab="소형 가치 퀀트", name="소형 가치 퀀트 (시총 하위 20% 중 저PER·저PBR 10종목, 월 리밸런싱)", start="2026-12-09",
+         grade="B", grade_note="소형·가치 효과는 학술 연구 다수(국내 퀀트 서적), 최근 구간 성과는 들쭉날쭉"),
 ]
 TECH = {t["key"]: t for t in TECHS}
+NEW_KEYS = {"TURTLE", "BOLL", "SUPER", "CLOSE", "VBO", "STOCH", "CANDLE", "VOLACC", "UPPER", "QUANT"}
+DAYTRADE = {"CLOSE", "VBO", "UPPER"}            # 다음날 시가에 무조건 파는 하루짜리 기법
+NEXTOPEN = {"BOLL", "SUPER", "STOCH", "CANDLE", "VOLACC"}   # 전날 신호 → 오늘 시가 매수
+STOPBUY = {"TURTLE", "VBO"}                     # 돌파 가격에 미리 걸어 둔 매수 주문
+CLOSEBUY = {"CLOSE", "UPPER"}                   # 15:37 종가 정산 때 종가 매수
+COOLDOWN = {"CLOSE": 0, "VBO": 0, "UPPER": 0}   # 새 기법은 같은 날 재매수만 금지(1), 하루짜리는 제한 없음(0)
 
 RULES = {
  "MINERVINI": dict(
@@ -84,6 +111,56 @@ RULES = {
    entry="20일선 -1%~+5% 구간에서 매수.",
    exit="매수가 -7% 손절, 종가 20일선 이탈 시 매도. 목표가 없음(추세 유지 시 보유).",
    est="유튜브 강의들의 공통 규칙을 요약한 것으로 손절 수치는 통상 기준 [추정]."),
+ "TURTLE": dict(
+   screen="종가가 최근 20일 최고가의 90% 이상인 종목(돌파 대기). 거래대금 큰 순 150종목을 감시.",
+   entry="당일 고가가 직전 20거래일 최고가를 넘으면 매수. 체결가 = max(시가, 20일 최고가) (미리 걸어 둔 돌파 매수 주문).",
+   exit="손절: 진입가 - 2×ATR(20). 청산: 당일 저가가 직전 10거래일 최저가 아래로 내려가면 min(시가, 10일 최저가)에 매도. 둘 중 높은 가격이 매도선.",
+   est="원래의 0.5N 피라미딩·1N=자본1% 비중 조절은 종목당 100만원 구조라 생략."),
+ "BOLL": dict(
+   screen="종가 < 볼린저 하단(20일선 - 2표준편차).",
+   entry="신호 다음 날 시가에 매수(그날 첫 확인 때만).",
+   exit="종가 > 20일선이면 다음 날 시가 매도. 손절 -10%(미리 걸어 둔 주문). 보유 10거래일이 지나면 다음 날 시가 매도.",
+   est="신호가 많으면 거래대금 큰 순."),
+ "SUPER": dict(
+   screen="슈퍼트렌드(ATR 10, 배수 3)가 오늘 종가 기준 상승(녹색) 전환한 종목.",
+   entry="다음 날 시가 매수.",
+   exit="하락(빨강) 전환한 날 다음 날 시가 매도. 별도 손절 없음.",
+   est="ATR은 와일더 평활(표준 슈퍼트렌드)로 계산."),
+ "CLOSE": dict(
+   screen="당일 등락률 +5%~+20%, 시장 전체 거래대금 상위 50위 이내, 종가 ≥ 고가×0.97(윗꼬리 짧음), 종가 > 5일선.",
+   entry="15:37 종가 정산 때 확정 종가로 매수(실전은 15:20 전후 매수).",
+   exit="다음 날 시가 매도. 손절·목표가 없음.",
+   est="실전 매수 시점 가격과 확정 종가의 차이는 반영 못 함 [추정 근사]."),
+ "VBO": dict(
+   screen="20일 평균 거래대금 상위 150종목. 목표가 = 오늘 시가 + 0.5 × 전일 변동폭(전일 고가-저가).",
+   entry="오늘 시가 > 5일선인 종목 중 당일 고가가 목표가에 닿으면 목표가에 매수(30분마다 당일 고가로 판정).",
+   exit="다음 날 시가 매도. 손절 없음(원조 방식).",
+   est="여러 종목이 동시에 닿으면 거래대금 큰 순(실제 돌파 시각 순서는 모름) [추정 근사]."),
+ "STOCH": dict(
+   screen="슬로우 스토캐스틱(14,3,3) %K가 %D를 상향 돌파하고, 돌파 전날 %K < 20.",
+   entry="다음 날 시가 매수.",
+   exit="%K가 80을 넘은 뒤 %D를 하향 돌파하면 다음 날 시가 매도. 손절 -7%. 보유 20거래일이 지나면 다음 날 시가 매도.",
+   est="신호가 많으면 거래대금 큰 순."),
+ "CANDLE": dict(
+   screen="저점권(당일 저가 ≤ 직전 20일 최저가, 또는 종가 < 20일선이고 직전 3일 중 2일 이상 하락) + 상승장악형 또는 망치형(아래꼬리 ≥ 몸통×2, 윗꼬리 ≤ 몸통×0.5).",
+   entry="다음 날 시가 매수. 시가가 이미 신호봉 저가 이하면 매수 안 함.",
+   exit="10거래일째 종가에 매도. 손절: 신호봉 저가 이탈 시 min(시가, 신호봉 저가).",
+   est="'직전 3일'은 신호일 전 3거래일로 해석."),
+ "VOLACC": dict(
+   screen="당일 거래량 ≥ 직전 20일 평균 × 5, 등락률 -3%~+5%, 종가 ≥ 시가.",
+   entry="다음 날 시가 매수. 시가가 이미 신호일 저가 이하면 매수 안 함.",
+   exit="익절 +15%(미리 걸어 둔 주문), 손절: 신호일 저가 이탈. 보유 20거래일이 지나면 다음 날 시가 매도.",
+   est="신호가 많으면 거래대금 큰 순."),
+ "UPPER": dict(
+   screen="종가 등락률 ≥ +29.5% (상한가 마감).",
+   entry="15:37 종가 정산 때 상한가(종가)로 매수했다고 가정.",
+   exit="다음 날 시가 매도.",
+   est="실전은 상한가 매수 잔량 때문에 체결이 안 될 가능성이 큼. 모의는 체결로 가정하고 '미체결·예외' 탭에 표시 [추정 가정]."),
+ "QUANT": dict(
+   screen="코스피+코스닥 보통주 중 시가총액 하위 20%, PER>0·PBR>0 (스팩·리츠·관리종목 제외). PER 순위 + PBR 순위 합이 낮은 10종목.",
+   entry="시작일 시가로 10종목을 100만원씩 매수. 매월 첫 거래일 시가에 다시 골라 바뀐 종목만 교체.",
+   exit="리밸런싱 때 빠진 종목만 시가 매도. 손절 없음.",
+   est="PER·PBR은 네이버 금융 종목 정보(최근 결산 기준) 사용 [pykrx는 로그인 필요로 대체]. 소형주라 거래량 부족으로 일부만 체결될 수 있음."),
 }
 
 # ----------------------------------------------------------------- 공통
@@ -99,10 +176,15 @@ def log(msg):
 
 def load_state():
     if os.path.exists(STATE):
-        return json.load(open(STATE, encoding="utf-8"))
-    st = dict(created=now_kst().isoformat(), start_date=None, end_date=None, bench_start=None,
-              techs={k: dict(cash=CAPITAL, positions=[], trades=[], cooldown={}) for k in TECH},
-              snapshots=[])
+        st = json.load(open(STATE, encoding="utf-8"))
+    else:
+        st = dict(created=now_kst().isoformat(), start_date=None, end_date=None, bench_start=None, techs={}, snapshots=[])
+    for k, T in TECH.items():       # 새로 추가된 기법은 자기 시작일부터 독립 계좌로 운용
+        if k not in st["techs"]:
+            s = T.get("start")
+            st["techs"][k] = dict(cash=CAPITAL, positions=[], trades=[], cooldown={}, start_date=s,
+                                  end_date=(dt.date.fromisoformat(s) + dt.timedelta(days=EXPERIMENT_DAYS)).isoformat() if s else None,
+                                  bench_start=None)
     return st
 
 def save_state(st):
@@ -230,21 +312,139 @@ def features(df):
     f["surge_age"] = None if surge is None else len(c) - 1 - surge
     f["surge_vol"] = None if surge is None else v[surge]
     f["surge_chg"] = None if surge is None else chg[surge-1]
+    # ---- 2차 추가 기법용 지표 (모두 이 봉 = 신호일 기준. 다음 거래일 매매에 사용)
+    o = df["Open"].values.astype(float)
+    op1 = o[-1] if o[-1] > 0 else c[-1]
+    op2 = o[-2] if o[-2] > 0 else c[-2]
+    f["open"] = op1
+    f["hi20"] = h[-20:].max()                      # 다음 날 기준 '직전 20일 최고가'
+    tr = np.maximum(h[1:]-l[1:], np.maximum(np.abs(h[1:]-c[:-1]), np.abs(l[1:]-c[:-1])))
+    f["atr20"] = tr[-20:].mean()
+    f["bb_lo"] = f["ma20"] - 2*c[-20:].std()
+    f["chg1"] = c[-1]/c[-2] - 1
+    f["amt1"] = c[-1]*v[-1]
+    f["vol1"], f["vol20p"] = v[-1], v[-21:-1].mean()
+    f["rng1"] = h[-1] - l[-1]
+    f["lo20p"] = l[-21:-1].min()
+    f["st_up"], f["st_flip_up"], f["st_flip_dn"] = supertrend(h[-200:], l[-200:], c[-200:])
+    fk = []
+    for i in range(len(c)-7, len(c)):
+        hh, ll = h[i-13:i+1].max(), l[i-13:i+1].min()
+        fk.append((c[i]-ll)/(hh-ll)*100 if hh > ll else 50.0)
+    sk = [np.mean(fk[i-2:i+1]) for i in range(2, 7)]          # 슬로우 %K (14,3)
+    sdd = [np.mean(sk[i-2:i+1]) for i in range(2, 5)]         # 슬로우 %D (3)
+    k1, k0, d1, d0 = sk[-1], sk[-2], sdd[-1], sdd[-2]
+    f["k"], f["d"] = k1, d1
+    f["k_up"] = bool(k1 > d1 and k0 <= d0 and k0 < 20)
+    f["k_dn"] = bool(k1 < d1 and k0 >= d0)
+    body = abs(c[-1]-op1); lower = min(op1, c[-1]) - l[-1]; upper = h[-1] - max(op1, c[-1])
+    downs = sum(1 for j in (-4, -3, -2) if c[j] < c[j-1])
+    lowzone = l[-1] <= f["lo20p"] or (c[-1] < f["ma20"] and downs >= 2)
+    engulf = c[-2] < op2 and c[-1] > op1 and op1 <= c[-2] and c[-1] >= op2
+    hammer = body > 0 and lower >= 2*body and upper <= 0.5*body
+    f["candle"] = ("상승장악형" if engulf else "망치형" if hammer else None) if lowzone else None
     return f
+
+def supertrend(h, l, c, n=10, m=3.0):
+    """표준 슈퍼트렌드(ATR n, 배수 m). 반환 (지금 상승 상태, 오늘 상승 전환, 오늘 하락 전환)."""
+    N = len(c)
+    tr = np.empty(N); tr[0] = h[0] - l[0]
+    tr[1:] = np.maximum(h[1:]-l[1:], np.maximum(np.abs(h[1:]-c[:-1]), np.abs(l[1:]-c[:-1])))
+    atr = np.full(N, np.nan); atr[n-1] = tr[:n].mean()
+    for i in range(n, N): atr[i] = (atr[i-1]*(n-1) + tr[i]) / n
+    hl2 = (h + l) / 2
+    fu = fd = None; trend = 1; tr_hist = []
+    for i in range(n-1, N):
+        bu, bd = hl2[i] - m*atr[i], hl2[i] + m*atr[i]
+        if fu is None:
+            fu, fd = bu, bd; tr_hist.append(trend); continue
+        pu, pd_ = fu, fd
+        fu = max(bu, pu) if c[i-1] > pu else bu
+        fd = min(bd, pd_) if c[i-1] < pd_ else bd
+        if trend == -1 and c[i] > pd_: trend = 1
+        elif trend == 1 and c[i] < pu: trend = -1
+        tr_hist.append(trend)
+    return tr_hist[-1] == 1, tr_hist[-1] == 1 and tr_hist[-2] == -1, tr_hist[-1] == -1 and tr_hist[-2] == 1
+
+def screen_new(res, base, f, c, amt1_rank):
+    """2차 추가 기법 후보 (신호일 = 이 봉). 정렬 점수는 거래대금(신호가 많으면 거래대금 큰 순)."""
+    b = dict(base, lo=0, hi=1e18, breakout=False, score=f["amt20"] / 1e8)
+    if c >= f["hi20"] * 0.90:
+        res["TURTLE"].append(dict(b, level=f["hi20"], atr20=f["atr20"],
+            reason=f"20일 최고가 {f['hi20']:,.0f} 돌파 대기(현재 {c/f['hi20']*100-100:+.1f}%), ATR20 {f['atr20']:,.0f}"))
+    res["VBO"].append(dict(b, rng1=f["rng1"], reason=f"전일 변동폭 {f['rng1']:,.0f}, 5일선 {f['ma5']:,.0f}"))
+    if c < f["bb_lo"]:
+        res["BOLL"].append(dict(b, reason=f"종가 {c:,.0f} < 볼린저 하단 {f['bb_lo']:,.0f}, 20일선 {f['ma20']:,.0f}"))
+    if f["st_flip_up"]:
+        res["SUPER"].append(dict(b, reason="슈퍼트렌드(10,3) 상승 전환"))
+    if 0.05 <= f["chg1"] <= 0.20 and amt1_rank <= 50 and c >= f["high"] * 0.97 and c > f["ma5"]:
+        res["CLOSE"].append(dict(b, score=f["amt1"] / 1e8,
+            reason=f"당일 {f['chg1']*100:+.1f}%, 거래대금 {f['amt1']/1e8:,.0f}억(시장 {amt1_rank:.0f}위), 고가 대비 {c/f['high']*100-100:.1f}%"))
+    if f["k_up"]:
+        res["STOCH"].append(dict(b, reason=f"스토캐스틱 %K {f['k']:.0f} > %D {f['d']:.0f} 상향 돌파(전일 %K 20 미만)"))
+    if f["candle"]:
+        res["CANDLE"].append(dict(b, stop_px=f["low"], reason=f"저점권 {f['candle']}, 신호봉 저가 {f['low']:,.0f}"))
+    if f["vol20p"] > 0 and f["vol1"] >= 5 * f["vol20p"] and -0.03 <= f["chg1"] <= 0.05 and c >= f["open"]:
+        res["VOLACC"].append(dict(b, stop_px=f["low"],
+            reason=f"거래량 {f['vol1']/f['vol20p']:.1f}배, 등락률 {f['chg1']*100:+.1f}%, 양봉, 신호일 저가 {f['low']:,.0f}"))
+    if f["chg1"] >= LIMIT_PCT / 100:
+        res["UPPER"].append(dict(b, score=f["amt1"] / 1e8, reason=f"상한가 마감 {f['chg1']*100:+.1f}%, 거래대금 {f['amt1']/1e8:,.0f}억"))
+
+def quant_select(force=False):
+    """소형 가치 퀀트 종목 선정 (월 1회). 시가총액 하위 20% 중 PER·PBR 순위 합 하위 10종목."""
+    p = os.path.join(DATA, "quant.json")
+    month = now_kst().strftime("%Y-%m")
+    if not force and os.path.exists(p):
+        old = json.load(open(p, encoding="utf-8"))
+        if old.get("month") == month: return old
+    import FinanceDataReader as fdr
+    lst = fdr.StockListing("KRX")
+    lst = lst[lst["Market"].isin(["KOSPI", "KOSDAQ", "KOSDAQ GLOBAL"]) & lst["Code"].str.endswith("0")]
+    lst = lst[~lst["Name"].str.contains("스팩|리츠|REIT", regex=True) & ~lst["Dept"].fillna("").str.contains("관리|투자주의환기")]
+    lst = lst[lst["Marcap"] > 0].sort_values("Marcap")
+    small = lst.head(int(len(lst) * 0.2))
+
+    def fund(code):
+        for _ in range(3):
+            try:
+                d = requests.get(f"https://m.stock.naver.com/api/stock/{code}/integration", headers=UA, timeout=10).json()
+                v = {x.get("code"): x.get("value") for x in d.get("totalInfos", [])}
+                g = lambda k: num(str(v.get(k) or "").replace("배", "").replace("N/A", "")) if v.get(k) else None
+                return code, g("per"), g("pbr")
+            except Exception:
+                time.sleep(1)
+        return code, None, None
+    with ThreadPoolExecutor(8) as ex:
+        fd = {c: (per, pbr) for c, per, pbr in ex.map(fund, small["Code"].tolist())}
+    small = small.assign(PER=[fd[c][0] for c in small["Code"]], PBR=[fd[c][1] for c in small["Code"]])
+    ok = small[(small["PER"] > 0) & (small["PBR"] > 0) & (small["Close"] <= PER_STOCK) & (small["Volume"] > 0)].copy()
+    ok["score"] = ok["PER"].rank() + ok["PBR"].rank()
+    ok = ok.sort_values("score").head(SLOTS)
+    out = dict(month=month, created=now_kst().isoformat(), small_n=len(small), valid_n=int(((small["PER"] > 0) & (small["PBR"] > 0)).sum()),
+               picks=[dict(code=r.Code, name=r.Name, market=r.Market.replace(" GLOBAL", ""), close=float(r.Close),
+                           amt20=float(r.Amount), lo=0, hi=1e18, breakout=False, score=-float(r.score),
+                           reason=f"시총 {r.Marcap/1e8:,.0f}억(하위 20%), PER {r.PER:.1f}, PBR {r.PBR:.2f}")
+                      for r in ok.itertuples()])
+    json.dump(out, open(p, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+    log(f"소형 가치 퀀트 선정 {month}: 소형주 {len(small)}개 중 PER·PBR 유효 {out['valid_n']}개 → " + ", ".join(x["name"] for x in out["picks"]))
+    return out
 
 def screen(prices, lst):
     names = lst.set_index("Code")[["Name", "Market"]].to_dict("index")
-    feats = {}
+    allf = {}
     for code, df in prices.items():
         try:
             f = features(df)
         except Exception:
             f = None
-        if f and f["amt20"] >= MIN_AMOUNT20 and f["close"] <= PER_STOCK and code in names:
-            feats[code] = f
+        if f and code in names:
+            allf[code] = f
+    feats = {k: f for k, f in allf.items() if f["amt20"] >= MIN_AMOUNT20 and f["close"] <= PER_STOCK}
     rs = pd.Series({k: f["rs_raw"] for k, f in feats.items()}).dropna().rank(pct=True) * 99
     last_date = max(f["date"] for f in feats.values())
     feats = {k: f for k, f in feats.items() if f["date"] == last_date}   # 거래정지 등 최신 봉 없는 종목 제외
+    allf = {k: f for k, f in allf.items() if f["date"] == last_date}
+    amt1_rank = pd.Series({k: f["amt1"] for k, f in allf.items()}).rank(ascending=False)   # 전체 시장 당일 거래대금 순위
     res = {k: [] for k in TECH}
     for code, f in feats.items():
         f["rs"] = float(rs.get(code, np.nan))
@@ -312,13 +512,17 @@ def screen(prices, lst):
             res["MA"].append(dict(base, pivot=f["ma20"], lo=f["ma20"]*0.99, hi=f["ma20"]*1.05, breakout=False,
                 score=(f["rs"] if not np.isnan(f["rs"]) else 50) - abs(c/f["ma20"]-1)*100,
                 reason=f"정배열(5>20>60>120), 20일선 {f['ma20']:,.0f} 대비 {(c/f['ma20']-1)*100:+.1f}%, RS {f['rs']:.0f}"))
+        screen_new(res, base, f, c, amt1_rank.get(code, 9999))
     for k in res:
         res[k].sort(key=lambda d: -d["score"])
+    qp = os.path.join(DATA, "quant.json")
+    if os.path.exists(qp): res["QUANT"] = json.load(open(qp, encoding="utf-8")).get("picks", [])
     out = dict(asof=str(last_date.date()), universe=len(prices), liquid=len(feats), cands=res,
                created=now_kst().isoformat())
     pickle.dump(out, open(os.path.join(DATA, "screen.pkl"), "wb"))
-    pickle.dump({k: dict(ma10=f["ma10"], ma20=f["ma20"], ma50=f["ma50"], lo10=f["lo10"], close=f["close"], date=str(f["date"].date()))
-                 for k, f in feats.items()}, open(os.path.join(DATA, "feats.pkl"), "wb"))
+    pickle.dump({k: dict(ma10=f["ma10"], ma20=f["ma20"], ma50=f["ma50"], lo10=f["lo10"], close=f["close"], date=str(f["date"].date()),
+                         st_up=f["st_up"], st_flip_dn=f["st_flip_dn"], k=f["k"], k_dn=f["k_dn"])
+                 for k, f in allf.items()}, open(os.path.join(DATA, "feats.pkl"), "wb"))
     log("스크리닝 " + out["asof"] + " 기준: " + ", ".join(f"{k} {len(v)}" for k, v in res.items()))
     return out
 
@@ -401,10 +605,15 @@ def initial_stop(tk, price, cand, q):
     elif tk == "ONEIL": s = price*0.92
     elif tk == "QULLA": s = min(max((q or {}).get("low") or 0, price*0.92), price*0.97)
     elif tk == "DARVAS": s = min(max(cand.get("box_bot", 0), price*0.90), price*0.97)
+    elif tk == "TURTLE": s = max(price - 2*cand["atr20"], cand.get("lo10", 0))
+    elif tk == "BOLL": s = price*0.90
+    elif tk == "STOCH": s = price*0.93
+    elif tk in ("CANDLE", "VOLACC"): s = cand["stop_px"]
+    elif tk in NEW_KEYS: s = 0          # 손절 없음 (슈퍼트렌드·하루짜리·퀀트)
     else: s = price*0.93
     return s
 
-TARGET = {"ONEIL": 1.20, "PULLBACK": 1.15}
+TARGET = {"ONEIL": 1.20, "PULLBACK": 1.15, "VOLACC": 1.15}
 
 def buy_check(st, tk, c, q, ts):
     """매수 가능 여부. 불가하면 예외 기록 후 False."""
@@ -436,14 +645,18 @@ def buy(st, tk, cand, price, ts, q, entry_type):
                target=price*TARGET[tk] if tk in TARGET else None, entry_type=entry_type,
                reason=cand["reason"], last_price=price, days_held=0,
                seen_date=ts[:10], seen_low=q.get("low") or price, seen_high=q.get("high") or price,   # 매수 전 저가·고가는 손절·목표 판단에서 제외
-               want_qty=want if qty < want else None, zone=[cand["lo"], cand["hi"]])
+               want_qty=want if qty < want and tk not in NEW_KEYS else None, zone=[cand["lo"], cand["hi"]])
+    if tk == "TURTLE":
+        pos["stop0"] = price - 2*cand["atr20"]
+        pos["stop_label"] = "10일 최저가 이탈 청산 주문 체결" if pos["stop"] > pos["stop0"] else "손절 주문 체결(진입가-2ATR)"
     t["positions"].append(pos)
     t["trades"].append(dict(ts=ts, side="매수" + ("(부분)" if qty < want else ""), code=pos["code"], name=pos["name"], price=price, qty=qty,
                             amount=gross, fee=fee, pnl=None, ret=None, reason=f"{entry_type}: {cand['reason']}",
                             entry_ts=ts, entry_price=price))
     log(f"[{tk}] 매수 {pos['name']} {qty}주 @{price:,.0f} ({entry_type})")
     if qty < want:
-        exc(st, tk, pos["code"], pos["name"], "매수 부분 체결", f"{qty}/{want}주 체결 (거래량 10% 한도)", "잔량은 다음 실행에 매수 구간이면 추가 체결", ts)
+        exc(st, tk, pos["code"], pos["name"], "매수 부분 체결", f"{qty}/{want}주 체결 (거래량 10% 한도)",
+            "잔량 취소(신호 기법은 추가 매수 안 함)" if tk in NEW_KEYS else "잔량은 다음 실행에 매수 구간이면 추가 체결", ts)
     return True
 
 def top_up(st, tk, pos, q, ts):
@@ -485,6 +698,140 @@ def session_fraction(now):
     o = now.replace(hour=9, minute=0, second=0, microsecond=0)
     return min(1.0, max(0.05, (now - o).total_seconds() / (390*60)))
 
+def new_tech_run(st, tk, t, qs, feats, scr, qpicks, ts, eod, active):
+    """2차 추가 10개 기법: 다음날 시가 매수·매도, 돌파 매수 주문, 종가 매수, 월 리밸런싱."""
+    today = ts[:10]
+    first = (not eod) and t.get("open_day") != today      # 오늘 첫 장중 확인 = 시가 주문 처리 시점
+    fresh = scr["asof"] < today                            # 장중에는 전 거래일 신호
+    # 1) 보유 종목
+    for pos in list(t["positions"]):
+        q = qs.get(pos["code"])
+        if not q or not q.get("price"):
+            exc(st, tk, pos["code"], pos["name"], "시세 조회 실패", "보유 종목 시세 없음", "이번 실행 매매 보류, 평가는 마지막 가격", ts); continue
+        p = q["price"]; pos["last_price"] = p
+        if not active: continue
+        op = q.get("open") or p
+        if pos.get("pending_sell"):
+            sell(st, tk, pos, p, ts, pos["pending_sell"], q); continue
+        so = pos.get("sell_open")
+        if so and pos.get("sell_open_set", today) < today:
+            if eod: sell(st, tk, pos, p, ts, so + " (장중 확인 누락, 종가 체결)", q)
+            else:   sell(st, tk, pos, op, ts, f"{so} (시가 {op:,.0f})", q)
+            continue
+        if stop_target(st, tk, pos, q, p, ts): continue
+        if not eod: continue
+        if pos["entry_ts"][:10] < today:
+            pos["days_held"] = pos.get("days_held", 0) + 1
+        dh = pos["days_held"]
+        if tk in DAYTRADE or tk == "QUANT": continue
+        f = feats.get(pos["code"])
+        if f is None:
+            exc(st, tk, pos["code"], pos["name"], "데이터 누락", "종가 정산용 일봉 지표 없음", "종가 규칙 건너뜀, 손절·목표가만 적용", ts); continue
+        flag = None
+        if tk == "TURTLE":
+            if f["lo10"] > pos["stop0"]:
+                pos["stop"], pos["stop_label"] = f["lo10"], "10일 최저가 이탈 청산 주문 체결"
+            else:
+                pos["stop"], pos["stop_label"] = pos["stop0"], "손절 주문 체결(진입가-2ATR)"
+        elif tk == "BOLL":
+            if p > f["ma20"]: flag = f"종가 {p:,.0f} > 20일선 {f['ma20']:,.0f} → 다음날 시가 매도"
+            elif dh >= 10: flag = "보유 10거래일 경과 → 다음날 시가 매도"
+        elif tk == "SUPER":
+            if not f["st_up"]: flag = "슈퍼트렌드 하락 전환 → 다음날 시가 매도"
+        elif tk == "STOCH":
+            if f["k"] >= 80: pos["k80"] = True
+            if pos.get("k80") and f["k_dn"]: flag = f"%K 80 도달 후 %D 하향 돌파(%K {f['k']:.0f}) → 다음날 시가 매도"
+            elif dh >= 20: flag = "보유 20거래일 경과 → 다음날 시가 매도"
+        elif tk == "CANDLE":
+            if dh >= 9:
+                sell(st, tk, pos, p, ts, "10거래일째 종가 매도", q); continue
+        elif tk == "VOLACC":
+            if dh >= 20: flag = "보유 20거래일 경과 → 다음날 시가 매도"
+        if flag and not pos.get("sell_open"):
+            pos["sell_open"], pos["sell_open_set"] = flag, today
+            log(f"[{tk}] {pos['name']} 매도 신호: {flag}")
+    if not active: return
+    # 2) 매수
+    cd = COOLDOWN.get(tk, 1)
+    cool = {c for c, d in t["cooldown"].items() if (dt.date.fromisoformat(today) - dt.date.fromisoformat(d)).days < cd}
+    def ok(c):
+        return len(t["positions"]) < SLOTS and c["code"] not in cool and c["code"] not in {x["code"] for x in t["positions"]}
+    def mark_daytrade():
+        pos = t["positions"][-1]; pos["sell_open"], pos["sell_open_set"] = "하루 보유 → 다음날 시가 매도", today
+    cands = scr["cands"].get(tk, [])
+    if eod:
+        if tk in CLOSEBUY and scr["asof"] == today:
+            for c in cands:
+                if not ok(c): continue
+                q = qs.get(c["code"])
+                if tk == "UPPER":
+                    if not q or not q.get("price") or not q.get("tradable") or not q.get("vol"):
+                        exc(st, tk, c["code"], c["name"], "매수 미체결(시세·거래 없음)", "", "다음 후보로", ts); continue
+                    exc(st, tk, c["code"], c["name"], "상한가 매수 체결 가정", f"등락률 {q.get('chg') or 0:.1f}%, 실전은 상한가 잔량 때문에 체결 안 될 수 있음", "모의는 종가 체결로 기록", ts)
+                elif not buy_check(st, tk, c, q, ts): continue
+                if buy(st, tk, c, q["price"], ts, q, "종가 매수"): mark_daytrade()
+        return
+    if tk in NEXTOPEN and first and fresh:
+        for c in cands:
+            if not ok(c): continue
+            q = qs.get(c["code"])
+            if not buy_check(st, tk, c, q, ts): continue
+            op = q.get("open") or q["price"]
+            if c.get("stop_px") and op <= c["stop_px"]:
+                exc(st, tk, c["code"], c["name"], "매수 취소(시가 ≤ 신호 저가)", f"시가 {op:,.0f} ≤ 손절 기준 {c['stop_px']:,.0f}", "다음 후보로", ts); continue
+            buy(st, tk, c, op, ts, q, "신호 다음날 시가 매수")
+    if tk in STOPBUY and fresh:
+        for c in cands[:150]:
+            if not ok(c): continue
+            q = qs.get(c["code"])
+            if not q or not q.get("price") or not q.get("high"): continue
+            op = q.get("open") or q["price"]
+            if tk == "TURTLE":
+                L = c["level"]; hit = q["high"] > L; et = "20일 최고가 돌파 매수"
+            else:
+                if op <= c["ma5"]: continue
+                L = op + 0.5 * c["rng1"]; hit = q["high"] >= L; et = f"변동성 돌파(목표가 {L:,.0f})"
+            if not hit or not buy_check(st, tk, c, q, ts): continue
+            if buy(st, tk, c, max(op, L), ts, q, et) and tk in DAYTRADE: mark_daytrade()
+    if tk == "QUANT" and qpicks:
+        picks = {c["code"] for c in qpicks}
+        if first and t.get("rebal_month") != today[:7]:
+            for pos in list(t["positions"]):
+                if pos["code"] in picks or pos.get("pending_sell"): continue
+                q = qs.get(pos["code"]) or {}
+                sell(st, tk, pos, q.get("open") or pos["last_price"], ts, "월 리밸런싱 제외 → 시가 매도", q or None)
+            t["rebal_month"] = today[:7]
+            et, at_open = "월 리밸런싱 시가 매수", True
+        else:
+            et, at_open = "보충매수(리밸런싱 미체결분)", False
+        if t.get("rebal_month") == today[:7]:
+            for c in qpicks:
+                if not ok(c): continue
+                q = qs.get(c["code"])
+                if not buy_check(st, tk, c, q, ts): continue
+                buy(st, tk, c, (q.get("open") or q["price"]) if at_open else q["price"], ts, q, et)
+    t["open_day"] = today
+
+def stop_target(st, tk, pos, q, p, ts):
+    """손절·목표가는 증권사에 미리 걸어 둔 스톱·지정가 주문처럼 처리:
+    지난 확인 이후 새로 찍은 당일 저가·고가로 판단하고, 손절가·목표가에 체결(갭이면 시가에 체결). 매도했으면 True."""
+    today = ts[:10]; lo_d, hi_d, op = q.get("low") or p, q.get("high") or p, q.get("open") or p
+    new_day = pos.get("seen_date") != today
+    prev_lo, prev_hi = (None, None) if new_day else (pos.get("seen_low"), pos.get("seen_high"))
+    pos["seen_date"], pos["seen_low"], pos["seen_high"] = today, min(lo_d, prev_lo or lo_d), max(hi_d, prev_hi or hi_d)
+    hit_stop = bool(pos.get("stop")) and lo_d <= pos["stop"] and (prev_lo is None or lo_d < prev_lo)
+    hit_tgt = bool(pos.get("target")) and hi_d >= pos["target"] and (prev_hi is None or hi_d > prev_hi)
+    if hit_stop:      # 손절과 목표가를 같은 구간에 둘 다 찍었으면 보수적으로 손절 먼저
+        gap = new_day and op <= pos["stop"]
+        fill = op if gap else pos["stop"]
+        label = pos.get("stop_label") or "손절 주문 체결"
+        sell(st, tk, pos, fill, ts, f"{label} {pos['stop']:,.0f}" + (f" (갭 하락, 시가 {op:,.0f} 체결)" if gap else ""), q); return True
+    if hit_tgt:
+        gap = new_day and op >= pos["target"]
+        fill = op if gap else pos["target"]
+        sell(st, tk, pos, fill, ts, f"목표가 주문 체결 {pos['target']:,.0f}" + (f" (갭 상승, 시가 {op:,.0f} 체결)" if gap else ""), q); return True
+    return False
+
 def trade_run(st, eod=False):
     now = now_kst(); ts = now.strftime("%Y-%m-%d %H:%M")
     scr = load_screen()
@@ -493,9 +840,14 @@ def trade_run(st, eod=False):
     if st["start_date"] is None:
         st["start_date"] = now.strftime("%Y-%m-%d")
         st["end_date"] = (now + dt.timedelta(days=EXPERIMENT_DAYS)).strftime("%Y-%m-%d")
-    active = now.strftime("%Y-%m-%d") <= st["end_date"]
+    today = now.strftime("%Y-%m-%d")
+    def period(t):
+        return (t.get("start_date") or st["start_date"]), (t.get("end_date") or st["end_date"])
+    live = [k for k in TECH if period(st["techs"][k])[0] <= today]       # 시작일 전인 기법은 건드리지 않음
     held = [p["code"] for t in st["techs"].values() for p in t["positions"]]
-    cand_codes = [c["code"] for k in TECH for c in scr["cands"][k][:60]]
+    qpicks = (quant_select() if "QUANT" in live and not eod else {}).get("picks", [])
+    ncand = lambda k: 150 if k in STOPBUY else 60
+    cand_codes = [c["code"] for k in live if k != "QUANT" for c in scr["cands"].get(k, [])[:ncand(k)]] + [c["code"] for c in qpicks]
     qs = quotes(held + cand_codes)
     if not qs:
         exc(st, "-", "-", "-", "시세 조회 실패", "네이버 시세 응답 없음", "이번 실행 건너뜀", ts); return
@@ -505,8 +857,13 @@ def trade_run(st, eod=False):
     feats = pickle.load(open(os.path.join(DATA, "feats.pkl"), "rb")) if eod else {}
     if eod: check_listing_status(st, ts)
     frac = session_fraction(now)
-    for tk in TECH:
+    for tk in live:
         t = st["techs"][tk]
+        active = today <= period(t)[1]
+        if t.get("bench_start") is None and idx:
+            t["bench_start"] = st["bench_start"] if tk not in NEW_KEYS else {k: v["price"] for k, v in idx.items()}
+        if tk in NEW_KEYS:
+            new_tech_run(st, tk, t, qs, feats, scr, qpicks, ts, eod, active); continue
         # 1) 보유 종목 점검 (우선순위: 매도 대기 > 손절 > 목표가 > 이동평균 이탈)
         for pos in list(t["positions"]):
             q = qs.get(pos["code"])
@@ -517,22 +874,7 @@ def trade_run(st, eod=False):
             if pos.get("pending_sell"):
                 sell(st, tk, pos, p, ts, pos["pending_sell"], q)
                 continue
-            # 손절·목표가는 증권사에 미리 걸어 둔 스톱·지정가 주문처럼 처리:
-            # 지난 확인 이후 새로 찍은 당일 저가·고가로 판단하고, 손절가·목표가에 체결(갭이면 시가에 체결)
-            today = ts[:10]; lo_d, hi_d, op = q.get("low") or p, q.get("high") or p, q.get("open") or p
-            new_day = pos.get("seen_date") != today
-            prev_lo, prev_hi = (None, None) if new_day else (pos.get("seen_low"), pos.get("seen_high"))
-            pos["seen_date"], pos["seen_low"], pos["seen_high"] = today, min(lo_d, prev_lo or lo_d), max(hi_d, prev_hi or hi_d)
-            hit_stop = lo_d <= pos["stop"] and (prev_lo is None or lo_d < prev_lo)
-            hit_tgt = bool(pos.get("target")) and hi_d >= pos["target"] and (prev_hi is None or hi_d > prev_hi)
-            if hit_stop:      # 손절과 목표가를 같은 구간에 둘 다 찍었으면 보수적으로 손절 먼저
-                gap = new_day and op <= pos["stop"]
-                fill = op if gap else pos["stop"]
-                sell(st, tk, pos, fill, ts, f"손절 주문 체결 {pos['stop']:,.0f}" + (f" (갭 하락, 시가 {op:,.0f} 체결)" if gap else ""), q); continue
-            if hit_tgt:
-                gap = new_day and op >= pos["target"]
-                fill = op if gap else pos["target"]
-                sell(st, tk, pos, fill, ts, f"목표가 주문 체결 {pos['target']:,.0f}" + (f" (갭 상승, 시가 {op:,.0f} 체결)" if gap else ""), q); continue
+            if stop_target(st, tk, pos, q, p, ts): continue
             if tk == "MINERVINI" and p >= pos["entry_price"]*1.16 and pos["stop"] < pos["entry_price"]:
                 pos["stop"] = pos["entry_price"]; log(f"[{tk}] {pos['name']} 손절선 본전으로 상향")
             if pos.get("want_qty") and not eod:
@@ -621,7 +963,11 @@ def main():
     log(f"실행 모드: {mode}")
     try:
         if mode == "prep":
-            refresh_daily(); screen(*load_daily())
+            refresh_daily()
+            if now.strftime("%Y-%m-%d") >= TECH["QUANT"]["start"]:
+                try: quant_select()
+                except Exception: log("소형 가치 퀀트 선정 실패(장중에 재시도): " + traceback.format_exc())
+            screen(*load_daily())
         elif mode == "trade":
             scr = load_screen()
             if scr is None or scr["created"][:10] < (now - dt.timedelta(days=4)).strftime("%Y-%m-%d") or \
