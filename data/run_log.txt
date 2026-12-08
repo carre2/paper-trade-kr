@@ -227,3 +227,4 @@
 [2026-12-09 08:11:05] 소형 가치 퀀트 선정 2026-12: 소형주 478개 중 PER·PBR 유효 189개 → S&K글로벌, 에코캡, 유니온, 신원종합개발, 체리부로, 티피씨글로벌, 형지엘리트, 마니커에프앤지, 위즈코프, 휴맥스
 [2026-12-09 08:11:08] 스크리닝 2026-12-08 기준: MINERVINI 33, ONEIL 47, QULLA 33, DARVAS 27, PULLBACK 37, MA 25, TURTLE 390, BOLL 3, SUPER 21, CLOSE 10, VBO 743, STOCH 2, CANDLE 22, VOLACC 2, UPPER 1, QUANT 10
 [2026-12-09 08:11:09] 엑셀 저장: /home/runner/work/paper-trade-kr/paper-trade-kr/기법별_모의매매_추적.xlsx
+[2026-12-09 08:37:25] 실행 모드: skip
