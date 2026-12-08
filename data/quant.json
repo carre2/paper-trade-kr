@@ -1,0 +1,128 @@
+{
+ "month": "2026-12",
+ "created": "2026-12-09T08:11:05.864910+09:00",
+ "small_n": 478,
+ "valid_n": 189,
+ "picks": [
+  {
+   "code": "091340",
+   "name": "S&K글로벌",
+   "market": "KOSDAQ",
+   "close": 2220.0,
+   "amt20": 33286470.0,
+   "lo": 0,
+   "hi": 1e+18,
+   "breakout": false,
+   "score": -16.0,
+   "reason": "시총 259억(하위 20%), PER 0.9, PBR 0.20"
+  },
+  {
+   "code": "128540",
+   "name": "에코캡",
+   "market": "KOSDAQ",
+   "close": 1001.0,
+   "amt20": 275335600.0,
+   "lo": 0,
+   "hi": 1e+18,
+   "breakout": false,
+   "score": -27.0,
+   "reason": "시총 270억(하위 20%), PER 2.1, PBR 0.21"
+  },
+  {
+   "code": "000910",
+   "name": "유니온",
+   "market": "KOSPI",
+   "close": 2435.0,
+   "amt20": 94457860.0,
+   "lo": 0,
+   "hi": 1e+18,
+   "breakout": false,
+   "score": -29.5,
+   "reason": "시총 379억(하위 20%), PER 0.7, PBR 0.25"
+  },
+  {
+   "code": "017000",
+   "name": "신원종합개발",
+   "market": "KOSDAQ",
+   "close": 2025.0,
+   "amt20": 66058199.0,
+   "lo": 0,
+   "hi": 1e+18,
+   "breakout": false,
+   "score": -31.0,
+   "reason": "시총 238억(하위 20%), PER 2.7, PBR 0.18"
+  },
+  {
+   "code": "066360",
+   "name": "체리부로",
+   "market": "KOSDAQ",
+   "close": 1169.0,
+   "amt20": 7033403.0,
+   "lo": 0,
+   "hi": 1e+18,
+   "breakout": false,
+   "score": -34.5,
+   "reason": "시총 273억(하위 20%), PER 1.3, PBR 0.25"
+  },
+  {
+   "code": "130740",
+   "name": "티피씨글로벌",
+   "market": "KOSDAQ",
+   "close": 1908.0,
+   "amt20": 73705912.0,
+   "lo": 0,
+   "hi": 1e+18,
+   "breakout": false,
+   "score": -35.5,
+   "reason": "시총 214억(하위 20%), PER 1.3, PBR 0.25"
+  },
+  {
+   "code": "093240",
+   "name": "형지엘리트",
+   "market": "KOSPI",
+   "close": 1752.0,
+   "amt20": 184049984.0,
+   "lo": 0,
+   "hi": 1e+18,
+   "breakout": false,
+   "score": -36.5,
+   "reason": "시총 215억(하위 20%), PER 3.5, PBR 0.17"
+  },
+  {
+   "code": "195500",
+   "name": "마니커에프앤지",
+   "market": "KOSDAQ",
+   "close": 1697.0,
+   "amt20": 11507901.0,
+   "lo": 0,
+   "hi": 1e+18,
+   "breakout": false,
+   "score": -36.5,
+   "reason": "시총 273억(하위 20%), PER 1.0, PBR 0.26"
+  },
+  {
+   "code": "038620",
+   "name": "위즈코프",
+   "market": "KOSDAQ",
+   "close": 1751.0,
+   "amt20": 16781720.0,
+   "lo": 0,
+   "hi": 1e+18,
+   "breakout": false,
+   "score": -39.0,
+   "reason": "시총 266억(하위 20%), PER 2.4, PBR 0.24"
+  },
+  {
+   "code": "115160",
+   "name": "휴맥스",
+   "market": "KOSDAQ",
+   "close": 4330.0,
+   "amt20": 20006540.0,
+   "lo": 0,
+   "hi": 1e+18,
+   "breakout": false,
+   "score": -39.5,
+   "reason": "시총 256억(하위 20%), PER 3.7, PBR 0.16"
+  }
+ ]
+}
