@@ -219,6 +219,66 @@ def build(st, scr, TECHS, RULES, cfg, path, logpath):
         widths(w, [16, 9, 9, 17, 12, 9, 13, 12, 12, 12, 13, 12, 10, 10, 20, 70])
         w.freeze_panes = "A5"
 
+    # ---------------- 일별 수익률 (종합 바로 뒤 탭)
+    wr = wb.create_sheet("일별 수익률", 1)
+    title(wr, "기법별 일별 수익률과 누적 수익률",
+          "일별 = 그날 마지막 확인 평가액 ÷ 전날 종가 정산 평가액 - 1 (첫날은 시작자본 1,000만원 대비). 누적 = 평가액 ÷ 1,000만원 - 1. "
+          "오늘이 아직 장중이면 마지막 30분 확인 시점 기준입니다.")
+    dmap = {}
+    for s in snaps: dmap[s["ts"][:10]] = s
+    dlist = sorted(dmap)
+    starts = {T["key"]: (st["techs"][T["key"]].get("start_date") or st.get("start_date") or "") for T in TECHS}
+    def daily_ret(key, i):
+        d = dlist[i]
+        if d < starts[key] or not dmap[d].get(key): return None
+        prev = next((dmap[dlist[j]].get(key) for j in range(i-1, -1, -1) if dlist[j] >= starts[key]), None) or cap
+        return dmap[d][key] / prev - 1
+    def idx_ret(k, i):
+        cur = dmap[dlist[i]].get(k); prev = dmap[dlist[i-1]].get(k) if i > 0 else bs.get(k.upper())
+        return cur / prev - 1 if cur and prev else None
+    labels = [T["tab"] for T in TECHS] + ["KOSPI", "KOSDAQ"]
+    r = 5
+    wr.cell(r, 1, "① 일별 수익률 (그날 하루 동안의 변화)").font = Font(name=F, bold=True, size=11); r += 1
+    hdr(wr, r, ["날짜"] + labels); r += 1
+    r_first = r
+    for i, d in enumerate(dlist):
+        tag = "" if dmap[d]["eod"] else " (장중)"
+        put(wr, r, 1, d + tag, bold=True)
+        for j, T in enumerate(TECHS):
+            v = daily_ret(T["key"], i)
+            put(wr, r, 2+j, v if v is not None else "시작 전", PCT, color=None if v is None or v >= 0 else "C00000")
+        put(wr, r, 2+len(TECHS), idx_ret("kospi", i), PCT); put(wr, r, 3+len(TECHS), idx_ret("kosdaq", i), PCT)
+        r += 1
+    # 합계(누적) 행
+    put(wr, r, 1, "합계 (누적 수익률)", bold=True, fill=SUB_FILL)
+    for j, T in enumerate(TECHS):
+        eq = tech_stats(st["techs"][T["key"]], cap)["eq"]
+        put(wr, r, 2+j, eq/cap-1, PCT, bold=True, fill=SUB_FILL)
+    for j, k in enumerate(["kospi", "kosdaq"]):
+        cur = last.get(k) if last else None; b0 = bs.get(k.upper())
+        put(wr, r, 2+len(TECHS)+j, cur/b0-1 if cur and b0 else None, PCT, bold=True, fill=SUB_FILL)
+    r += 1
+    wr.cell(r, 1, "지수의 누적 수익률은 기존 6개 기법 시작 시점(12/7 첫 확인) 대비입니다. 12/9에 추가된 10개 기법의 누적은 12/9부터입니다.").font = EST_FONT
+    r += 3
+    wr.cell(r, 1, "② 누적 수익률 추이 (그날까지의 합계)").font = Font(name=F, bold=True, size=11); r += 1
+    hdr(wr, r, ["날짜"] + labels); r += 1
+    for i, d in enumerate(dlist):
+        put(wr, r, 1, d + ("" if dmap[d]["eod"] else " (장중)"), bold=True)
+        for j, T in enumerate(TECHS):
+            v = dmap[d].get(T["key"])
+            put(wr, r, 2+j, v/cap-1 if v and d >= starts[T["key"]] else "시작 전", PCT)
+        for j, k in enumerate(["kospi", "kosdaq"]):
+            cur = dmap[d].get(k); b0 = bs.get(k.upper())
+            put(wr, r, 2+len(TECHS)+j, cur/b0-1 if cur and b0 else None, PCT)
+        r += 1
+    if not dlist:
+        wr.cell(r_first, 1, "첫 장중 실행 이후부터 기록됩니다.").font = EST_FONT
+    widths(wr, [20] + [13]*(len(TECHS)+2))
+    for c in range(2, len(TECHS)+4):
+        wr.cell(6, c).alignment = Alignment(horizontal="center", vertical="center", wrap_text=True)
+    wr.row_dimensions[6].height = 32
+    wr.freeze_panes = "B7"
+
     # ---------------- 일별 추적 (일자별 마지막 스냅샷)
     wd = wb.create_sheet("일별 추적")
     title(wd, "일별 평가액·수익률 추적 (하루 마지막 확인 시점 기준)")
