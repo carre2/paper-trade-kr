@@ -457,3 +457,4 @@
 [2026-12-11 08:09:37] 스크리닝 2026-12-10 기준: MINERVINI 39, ONEIL 44, QULLA 66, DARVAS 41, PULLBACK 26, MA 28, TURTLE 435, BOLL 3, SUPER 6, CLOSE 2, VBO 755, STOCH 9, CANDLE 2, VOLACC 9, UPPER 1, QUANT 10
 [2026-12-11 08:09:37] 엑셀 저장: /home/runner/work/paper-trade-kr/paper-trade-kr/기법별_모의매매_추적.xlsx
 [2026-12-11 08:29:54] 실행 모드: skip
+[2026-12-11 08:37:28] 실행 모드: skip
