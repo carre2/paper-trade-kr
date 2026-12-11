@@ -540,3 +540,6 @@
 [2026-12-11 11:37:41] 엑셀 저장: /home/runner/work/paper-trade-kr/paper-trade-kr/기법별_모의매매_추적.xlsx
 [2026-12-11 12:07:27] 실행 모드: trade
 [2026-12-11 12:07:35] 엑셀 저장: /home/runner/work/paper-trade-kr/paper-trade-kr/기법별_모의매매_추적.xlsx
+[2026-12-11 12:37:31] 실행 모드: trade
+[2026-12-11 12:37:40] [MINERVINI] 아이크래프트 손절선 본전으로 상향
+[2026-12-11 12:37:41] 엑셀 저장: /home/runner/work/paper-trade-kr/paper-trade-kr/기법별_모의매매_추적.xlsx
