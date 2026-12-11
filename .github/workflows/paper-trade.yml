@@ -49,6 +49,7 @@ jobs:
           git config user.email "actions@users.noreply.github.com"
           git add -A data/state.json data/screen.pkl data/feats.pkl data/run_log.txt  "기법별_모의매매_추적.xlsx" || true
           git add -A data/quant.json 2>/dev/null || true
+          git add -f data/listing.pkl data/dept.pkl 2>/dev/null || true
           git diff --cached --quiet && exit 0
           git commit -m "모의매매 갱신 $(date '+%Y-%m-%d %H:%M') KST"
           for i in 1 2 3 4; do git pull --rebase && git push && break; sleep $((i*5)); done

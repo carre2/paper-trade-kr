@@ -232,11 +232,25 @@ def index_quotes():
     return out
 
 # ----------------------------------------------------------------- 일봉 데이터
+def krx_listing(tries=4):
+    import FinanceDataReader as fdr
+    for i in range(tries):
+        try:
+            return fdr.StockListing("KRX")
+        except Exception as e:
+            log(f"KRX 상장 목록 조회 실패({i+1}/{tries}): {str(e)[:120]}")
+            time.sleep(10 * (i + 1))
+    return None
+
 def refresh_daily(full=False):
     import FinanceDataReader as fdr
     ppath, lpath, ipath = (os.path.join(DATA, f) for f in ("prices.pkl", "listing.pkl", "index.pkl"))
-    lst = fdr.StockListing("KRX")
-    pickle.dump(dict(zip(lst["Code"], lst["Dept"].fillna(""))), open(os.path.join(DATA, "dept.pkl"), "wb"))   # 관리종목·상폐 확인용
+    lst = krx_listing()
+    if lst is None:      # 상장 목록 서버 장애: 저장해 둔 직전 목록으로 진행 (관리종목 갱신은 다음 번에)
+        log("KRX 상장 목록 조회 실패 → 직전 목록으로 일봉 갱신")
+        lst = pickle.load(open(lpath, "rb"))
+    else:
+        pickle.dump(dict(zip(lst["Code"], lst["Dept"].fillna(""))), open(os.path.join(DATA, "dept.pkl"), "wb"))   # 관리종목·상폐 확인용
     lst = lst[lst["Market"].isin(["KOSPI", "KOSDAQ", "KOSDAQ GLOBAL"])]
     lst = lst[lst["Code"].str.endswith("0")]
     lst = lst[~lst["Name"].str.contains("스팩|리츠|REIT", regex=True)]
@@ -398,7 +412,8 @@ def quant_select(force=False):
         old = json.load(open(p, encoding="utf-8"))
         if old.get("month") == month: return old
     import FinanceDataReader as fdr
-    lst = fdr.StockListing("KRX")
+    lst = krx_listing()
+    if lst is None: raise RuntimeError("KRX 상장 목록 조회 실패")
     lst = lst[lst["Market"].isin(["KOSPI", "KOSDAQ", "KOSDAQ GLOBAL"]) & lst["Code"].str.endswith("0")]
     lst = lst[~lst["Name"].str.contains("스팩|리츠|REIT", regex=True) & ~lst["Dept"].fillna("").str.contains("관리|투자주의환기")]
     lst = lst[lst["Marcap"] > 0].sort_values("Marcap")
