@@ -750,3 +750,5 @@ urllib.error.HTTPError: HTTP Error 404: Not Found
 [2026-12-11 15:41:00] 엑셀 저장: C:\Users\user\Desktop\주식\모의매매_스크립트\기법별_모의매매_추적.xlsx
 [2026-12-12 08:11:58] 실행 모드: report
 [2026-12-12 08:11:59] 엑셀 저장: /home/runner/work/paper-trade-kr/paper-trade-kr/기법별_모의매매_추적.xlsx
+[2026-12-12 08:55:26] 실행 모드: report
+[2026-12-12 08:55:27] 엑셀 저장: /home/runner/work/paper-trade-kr/paper-trade-kr/기법별_모의매매_추적.xlsx
