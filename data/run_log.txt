@@ -748,3 +748,5 @@ urllib.error.HTTPError: HTTP Error 404: Not Found
 [2026-12-11 15:41:00] [PULLBACK] 예외 데이터 누락: 아이티센피엔에스 종가 정산용 일봉 지표 없음 → 이동평균 규칙 건너뜀, 손절·목표가만 적용
 [2026-12-11 15:41:00] [CLOSE] 매수 RFHIC 14주 @71,300 (종가 매수)
 [2026-12-11 15:41:00] 엑셀 저장: C:\Users\user\Desktop\주식\모의매매_스크립트\기법별_모의매매_추적.xlsx
+[2026-12-12 08:11:58] 실행 모드: report
+[2026-12-12 08:11:59] 엑셀 저장: /home/runner/work/paper-trade-kr/paper-trade-kr/기법별_모의매매_추적.xlsx
