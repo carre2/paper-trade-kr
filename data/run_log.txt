@@ -833,3 +833,7 @@ urllib.error.HTTPError: HTTP Error 404: Not Found
 [2026-12-14 13:07:44] 엑셀 저장: /home/runner/work/paper-trade-kr/paper-trade-kr/기법별_모의매매_추적.xlsx
 [2026-12-14 13:37:30] 실행 모드: trade
 [2026-12-14 13:37:40] 엑셀 저장: /home/runner/work/paper-trade-kr/paper-trade-kr/기법별_모의매매_추적.xlsx
+[2026-12-14 14:07:31] 실행 모드: trade
+[2026-12-14 14:07:37] [TURTLE] 매도 HMM 40주 @23,076 손익 -67,073 (손절 주문 체결(진입가-2ATR) 23,076)
+[2026-12-14 14:07:37] [TURTLE] 매수 LG에너지솔루션 2주 @345,000 (20일 최고가 돌파 매수)
+[2026-12-14 14:07:38] 엑셀 저장: /home/runner/work/paper-trade-kr/paper-trade-kr/기법별_모의매매_추적.xlsx
