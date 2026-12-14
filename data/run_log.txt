@@ -859,3 +859,7 @@ urllib.error.HTTPError: HTTP Error 404: Not Found
 [2026-12-14 19:59:19] 엑셀 저장: /home/runner/work/paper-trade-kr/paper-trade-kr/기법별_모의매매_추적.xlsx
 [2026-12-14 22:32:17] 실행 모드: report
 [2026-12-14 22:32:18] 엑셀 저장: /home/runner/work/paper-trade-kr/paper-trade-kr/기법별_모의매매_추적.xlsx
+[2026-12-15 08:07:32] 실행 모드: prep
+[2026-12-15 08:09:57] 일봉 갱신 완료: 1765종목, 최종일 2026-12-14
+[2026-12-15 08:09:59] 스크리닝 2026-12-14 기준: MINERVINI 34, ONEIL 52, QULLA 110, DARVAS 42, PULLBACK 32, MA 18, TURTLE 438, BOLL 3, SUPER 10, CLOSE 3, VBO 761, STOCH 12, CANDLE 7, VOLACC 1, UPPER 1, QUANT 10
+[2026-12-15 08:10:00] 엑셀 저장: /home/runner/work/paper-trade-kr/paper-trade-kr/기법별_모의매매_추적.xlsx
