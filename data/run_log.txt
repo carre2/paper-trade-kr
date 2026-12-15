@@ -944,3 +944,5 @@ urllib.error.HTTPError: HTTP Error 404: Not Found
 [2026-12-15 13:07:46] [STOCH] 매도 한진칼 5주 @168,237 손익 -65,259 (손절 주문 체결 168,237)
 [2026-12-15 13:07:46] [VOLACC] 매도 한라캐스트 65주 @14,250 손익 -70,391 (손절 주문 체결 14,250)
 [2026-12-15 13:07:47] 엑셀 저장: /home/runner/work/paper-trade-kr/paper-trade-kr/기법별_모의매매_추적.xlsx
+[2026-12-15 13:37:30] 실행 모드: trade
+[2026-12-15 13:37:38] 엑셀 저장: /home/runner/work/paper-trade-kr/paper-trade-kr/기법별_모의매매_추적.xlsx
