@@ -1042,3 +1042,5 @@ urllib.error.HTTPError: HTTP Error 404: Not Found
 [2026-12-16 11:07:38] [QULLA] 매도 에스텍 35주 @27,014 손익 -31,422 (손절 주문 체결 27,014)
 [2026-12-16 11:07:38] [QULLA] 매수 케이씨 16주 @57,400 (보충매수(셋업, 돌파 전))
 [2026-12-16 11:07:39] 엑셀 저장: /home/runner/work/paper-trade-kr/paper-trade-kr/기법별_모의매매_추적.xlsx
+[2026-12-16 11:09:15] 실행 모드: trade
+[2026-12-16 11:09:23] 엑셀 저장: /home/runner/work/paper-trade-kr/paper-trade-kr/기법별_모의매매_추적.xlsx
