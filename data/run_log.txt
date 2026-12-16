@@ -1066,3 +1066,13 @@ urllib.error.HTTPError: HTTP Error 404: Not Found
 [2026-12-16 15:07:37] [PULLBACK] 매도 코위버 131주 @7,087 손익 -72,021 (손절 주문 체결 7,087)
 [2026-12-16 15:07:37] [PULLBACK] 매수 한라캐스트 68주 @14,530 (매수구간 진입)
 [2026-12-16 15:07:38] 엑셀 저장: /home/runner/work/paper-trade-kr/paper-trade-kr/기법별_모의매매_추적.xlsx
+[2026-12-16 15:37:33] 실행 모드: eod
+[2026-12-16 15:37:34] 오류:
+Traceback (most recent call last):
+  File "/home/runner/work/paper-trade-kr/paper-trade-kr/paper_trader.py", line 993, in main
+    refresh_daily()
+  File "/home/runner/work/paper-trade-kr/paper-trade-kr/paper_trader.py", line 282, in refresh_daily
+    log(f"일봉 갱신 완료: {len(prices)}종목, 최종일 {max(v.index[-1] for v in prices.values()):%Y-%m-%d}")
+                                                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+ValueError: max() iterable argument is empty
+
