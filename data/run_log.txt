@@ -1096,3 +1096,5 @@ Traceback (most recent call last):
                                                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 ValueError: max() iterable argument is empty
 
+[2026-12-16 19:17:30] 실행 모드: report
+[2026-12-16 19:17:30] 엑셀 저장: /home/runner/work/paper-trade-kr/paper-trade-kr/기법별_모의매매_추적.xlsx
