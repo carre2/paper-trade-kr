@@ -1191,3 +1191,4 @@ ValueError: max() iterable argument is empty
 [2026-12-17 15:40:59] [CLOSE] 매수 삼성생명 3주 @262,000 (종가 매수)
 [2026-12-17 15:41:00] 엑셀 저장: /home/runner/work/paper-trade-kr/paper-trade-kr/기법별_모의매매_추적.xlsx
 [2026-12-17 16:07:36] 실행 모드: skip
+[2026-12-17 16:37:33] 실행 모드: skip
