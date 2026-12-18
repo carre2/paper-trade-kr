@@ -1271,3 +1271,7 @@ ValueError: max() iterable argument is empty
 [2026-12-18 13:37:43] 엑셀 저장: /home/runner/work/paper-trade-kr/paper-trade-kr/기법별_모의매매_추적.xlsx
 [2026-12-18 13:51:37] 실행 모드: trade
 [2026-12-18 13:51:47] 엑셀 저장: /home/runner/work/paper-trade-kr/paper-trade-kr/기법별_모의매매_추적.xlsx
+[2026-12-18 14:07:26] 실행 모드: trade
+[2026-12-18 14:07:33] [PULLBACK] 매도 현대약품 124주 @7,477 손익 -71,930 (손절 주문 체결 7,477)
+[2026-12-18 14:07:33] [PULLBACK] 매수 샌즈랩 114주 @8,720 (매수구간 진입)
+[2026-12-18 14:07:34] 엑셀 저장: /home/runner/work/paper-trade-kr/paper-trade-kr/기법별_모의매매_추적.xlsx
