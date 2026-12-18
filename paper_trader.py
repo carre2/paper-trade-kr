@@ -246,6 +246,8 @@ def refresh_daily(full=False):
     import FinanceDataReader as fdr
     ppath, lpath, ipath = (os.path.join(DATA, f) for f in ("prices.pkl", "listing.pkl", "index.pkl"))
     lst = krx_listing()
+    if lst is not None and len(lst) < 1000:      # 장 마감 직후 KRX가 빈 목록을 주는 경우가 있음 (12/16)
+        log(f"KRX 상장 목록이 비정상({len(lst)}종목) → 직전 목록 사용"); lst = None
     if lst is None:      # 상장 목록 서버 장애: 저장해 둔 직전 목록으로 진행 (관리종목 갱신은 다음 번에)
         log("KRX 상장 목록 조회 실패 → 직전 목록으로 일봉 갱신")
         lst = pickle.load(open(lpath, "rb"))
@@ -277,6 +279,8 @@ def refresh_daily(full=False):
     with ThreadPoolExecutor(12) as ex:
         res = dict(ex.map(get, lst["Code"].tolist()))
     prices = {k: v for k, v in res.items() if v is not None}
+    if len(prices) < 500:
+        raise RuntimeError(f"일봉 데이터 수신 실패({len(prices)}종목) → 다음 실행에서 재시도")
     idx = {n: fdr.DataReader(s, start_full) for n, s in [("KOSPI", "KS11"), ("KOSDAQ", "KQ11")]}
     pickle.dump(prices, open(ppath, "wb")); pickle.dump(lst, open(lpath, "wb")); pickle.dump(idx, open(ipath, "wb"))
     log(f"일봉 갱신 완료: {len(prices)}종목, 최종일 {max(v.index[-1] for v in prices.values()):%Y-%m-%d}")
