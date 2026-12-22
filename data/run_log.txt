@@ -1476,3 +1476,7 @@ ValueError: max() iterable argument is empty
 [2026-12-22 10:07:49] 실행 모드: trade
 [2026-12-22 10:07:55] [VOLACC] 매도 비에이치아이 26주 @43,700 손익 145,609 (목표가 주문 체결 43,700)
 [2026-12-22 10:07:56] 엑셀 저장: /home/runner/work/paper-trade-kr/paper-trade-kr/기법별_모의매매_추적.xlsx
+[2026-12-22 10:37:36] 실행 모드: trade
+[2026-12-22 10:37:43] [PULLBACK] 매도 한컴 53주 @21,356 손익 145,050 (목표가 주문 체결 21,356)
+[2026-12-22 10:37:43] [PULLBACK] 매수 코오롱티슈진 89주 @11,170 (매수구간 진입)
+[2026-12-22 10:37:44] 엑셀 저장: /home/runner/work/paper-trade-kr/paper-trade-kr/기법별_모의매매_추적.xlsx
