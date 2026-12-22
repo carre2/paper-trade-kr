@@ -1523,3 +1523,5 @@ ValueError: max() iterable argument is empty
 [2026-12-22 16:37:41] 실행 모드: skip
 [2026-12-22 22:48:24] 실행 모드: report
 [2026-12-22 22:48:25] 엑셀 저장: /home/runner/work/paper-trade-kr/paper-trade-kr/기법별_모의매매_추적.xlsx
+[2026-12-22 23:35:15] 실행 모드: report
+[2026-12-22 23:35:15] 엑셀 저장: /home/runner/work/paper-trade-kr/paper-trade-kr/기법별_모의매매_추적.xlsx
