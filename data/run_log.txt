@@ -1761,3 +1761,4 @@ ValueError: max() iterable argument is empty
 [2026-12-25 08:10:55] 일봉 갱신 완료: 1766종목, 최종일 2026-12-24
 [2026-12-25 08:10:57] 스크리닝 2026-12-24 기준: MINERVINI 43, ONEIL 45, QULLA 105, DARVAS 39, PULLBACK 29, MA 46, TURTLE 359, BOLL 15, SUPER 4, CLOSE 5, VBO 778, STOCH 7, CANDLE 1, VOLACC 1, UPPER 0, QUANT 10
 [2026-12-25 08:10:58] 엑셀 저장: /home/runner/work/paper-trade-kr/paper-trade-kr/기법별_모의매매_추적.xlsx
+[2026-12-25 08:37:28] 실행 모드: skip
