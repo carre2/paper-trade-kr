@@ -1710,3 +1710,6 @@ ValueError: max() iterable argument is empty
 [2026-12-24 10:37:49] 엑셀 저장: /home/runner/work/paper-trade-kr/paper-trade-kr/기법별_모의매매_추적.xlsx
 [2026-12-24 11:07:39] 실행 모드: trade
 [2026-12-24 11:07:48] 엑셀 저장: /home/runner/work/paper-trade-kr/paper-trade-kr/기법별_모의매매_추적.xlsx
+[2026-12-24 11:37:51] 실행 모드: trade
+[2026-12-24 11:37:57] [VOLACC] 매도 네오오토 69주 @16,629 손익 147,044 (목표가 주문 체결 16,629)
+[2026-12-24 11:37:58] 엑셀 저장: /home/runner/work/paper-trade-kr/paper-trade-kr/기법별_모의매매_추적.xlsx
